@@ -146,7 +146,7 @@ const ProjectTasks = ({ tasks }) => {
 
                 {selectedTasks.length > 0 && (
                     <button type="button" onClick={handleDelete} className="px-3 py-1 flex items-center gap-2 rounded bg-gradient-to-br from-indigo-400 to-indigo-500 text-zinc-100 dark:text-zinc-200 text-sm transition-colors" >
-                        <Trash className="size-3" /> Delete
+                        <Trash className="size-3" /> Hapus
                     </button>
                 )}
             </div>
@@ -163,11 +163,11 @@ const ProjectTasks = ({ tasks }) => {
                                         <input onChange={() => selectedTasks.length > 1 ? setSelectedTasks([]) : setSelectedTasks(tasks.map((t) => t.id))} checked={selectedTasks.length === tasks.length} type="checkbox" className="size-3 accent-zinc-600 dark:accent-zinc-500" />
                                     </th>
                                     <th className="px-4 pl-0 py-3">Title</th>
-                                    <th className="px-4 py-3">Type</th>
-                                    <th className="px-4 py-3">Priority</th>
+                                    <th className="px-4 py-3">Tipe</th>
+                                    <th className="px-4 py-3">Prioritas</th>
                                     <th className="px-4 py-3">Status</th>
-                                    <th className="px-4 py-3">Assignee</th>
-                                    <th className="px-4 py-3">Due Date</th>
+                                    <th className="px-4 py-3">Penerima tugas</th>
+                                    <th className="px-4 py-3">Tenggat waktu</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -195,9 +195,9 @@ const ProjectTasks = ({ tasks }) => {
                                                 </td>
                                                 <td onClick={e => e.stopPropagation()} className="px-4 py-2">
                                                     <select name="status" onChange={(e) => handleStatusChange(task.id, e.target.value)} value={task.status} className="group-hover:ring ring-zinc-100 outline-none px-2 pr-4 py-1 rounded text-sm text-zinc-900 dark:text-zinc-200 cursor-pointer" >
-                                                        <option value="TODO">To Do</option>
-                                                        <option value="IN_PROGRESS">In Progress</option>
-                                                        <option value="DONE">Done</option>
+                                                        <option value="TODO">Planing</option>
+                                                        <option value="IN_PROGRESS">Sedang Berlangsung</option>
+                                                        <option value="DONE">Selesai</option>
                                                     </select>
                                                 </td>
                                                 <td className="px-4 py-2">
@@ -218,7 +218,7 @@ const ProjectTasks = ({ tasks }) => {
                                 ) : (
                                     <tr>
                                         <td colSpan="7" className="text-center text-zinc-500 dark:text-zinc-400 py-6">
-                                            No tasks found for the selected filters.
+                                            Tidak ada tugas yang ditemukan untuk filter yang dipilih.
                                         </td>
                                     </tr>
                                 )}
@@ -254,9 +254,9 @@ const ProjectTasks = ({ tasks }) => {
                                         <div>
                                             <label className="text-zinc-600 dark:text-zinc-400 text-xs">Status</label>
                                             <select name="status" onChange={(e) => handleStatusChange(task.id, e.target.value)} value={task.status} className="w-full mt-1 bg-zinc-100 dark:bg-zinc-800 ring-1 ring-zinc-300 dark:ring-zinc-700 outline-none px-2 py-1 rounded text-sm text-zinc-900 dark:text-zinc-200" >
-                                                <option value="TODO">To Do</option>
-                                                <option value="IN_PROGRESS">In Progress</option>
-                                                <option value="DONE">Done</option>
+                                                <option value="TODO">Planing</option>
+                                                <option value="IN_PROGRESS">Sedang Berlangsung</option>
+                                                <option value="DONE">Selesai</option>
                                             </select>
                                         </div>
 
@@ -274,7 +274,7 @@ const ProjectTasks = ({ tasks }) => {
                             })
                         ) : (
                             <p className="text-center text-zinc-500 dark:text-zinc-400 py-4">
-                                No tasks found for the selected filters.
+                                Tidak ada tugas yang ditemukan untuk filter yang dipilih.
                             </p>
                         )}
                     </div>

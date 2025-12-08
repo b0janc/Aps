@@ -4,12 +4,14 @@ import { useSelector } from "react-redux";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { CalendarIcon, MessageCircle, PenIcon } from "lucide-react";
-import { assets } from "../assets/assets";
+import { PaperClipIcon } from "@heroicons/react/24/outline";
 import {useAuth, useUser} from "@clerk/clerk-react";
 import api from "../configs/api";
 
-const TaskDetails = () => {
 
+
+const TaskDetails = () => {
+    const [fileName, setFileName] = useState("");
     const [searchParams] = useSearchParams();
     const projectId = searchParams.get("projectId");
     const taskId = searchParams.get("taskId");
@@ -23,6 +25,12 @@ const TaskDetails = () => {
     const [loading, setLoading] = useState(true);
 
     const { currentWorkspace } = useSelector((state) => state.workspace);
+
+    const handleFileChange = (e) => {
+      if (e.target.files.length > 0) {
+        setFileName(e.target.files[0].name);
+      }
+    };
 
     const fetchComments = async () => {
         if(!taskId) return
@@ -57,7 +65,7 @@ const TaskDetails = () => {
 
         try {
 
-            toast.loading("Adding comment...");
+            toast.loading("Menambahkan komentar...");
 
             const token = await getToken();
             const {data} = await api.post('/api/comments', {
@@ -68,7 +76,7 @@ const TaskDetails = () => {
             setComments((prev) => [...prev, data.comment]);
             setNewComment("");
             toast.dismissAll();
-            toast.success("Comment added.");
+            toast.success("Komentar ditambahkan.");
         } catch (error) {
             toast.dismissAll();
             toast.error(error?.response?.data?.message || error.message);
@@ -86,8 +94,8 @@ const TaskDetails = () => {
         }
     }, [taskId, task]);
 
-    if (loading) return <div className="text-gray-500 dark:text-zinc-400 px-4 py-6">Loading task details...</div>;
-    if (!task) return <div className="text-red-500 px-4 py-6">Task not found.</div>;
+    if (loading) return <div className="text-gray-500 dark:text-zinc-400 px-4 py-6">Memuat detail tugas...</div>;
+    if (!task) return <div className="text-red-500 px-4 py-6">Tugas tidak ditemukan.</div>;
 
     return (
         <div className="flex flex-col-reverse lg:flex-row gap-6 sm:p-4 text-gray-900 dark:text-zinc-100 max-w-6xl mx-auto">
@@ -95,7 +103,7 @@ const TaskDetails = () => {
             <div className="w-full lg:w-2/3">
                 <div className="p-5 rounded-md  border border-gray-300 dark:border-zinc-800  flex flex-col lg:h-[80vh]">
                     <h2 className="text-base font-semibold flex items-center gap-2 mb-4 text-gray-900 dark:text-white">
-                        <MessageCircle className="size-5" /> Task Discussion ({comments.length})
+                        <MessageCircle className="size-5" /> Diskusi Tugas ({comments.length})
                     </h2>
 
                     <div className="flex-1 md:overflow-y-scroll no-scrollbar">
@@ -115,7 +123,7 @@ const TaskDetails = () => {
                                 ))}
                             </div>
                         ) : (
-                            <p className="text-gray-600 dark:text-zinc-500 mb-4 text-sm">No comments yet. Be the first!</p>
+                            <p className="text-gray-600 dark:text-zinc-500 mb-4 text-sm">Belum ada komentar. Jadilah yang pertama!</p>
                         )}
                     </div>
 
@@ -124,12 +132,31 @@ const TaskDetails = () => {
                         <textarea
                             value={newComment}
                             onChange={(e) => setNewComment(e.target.value)}
-                            placeholder="Write a comment..."
+                            placeholder="Tulis komentar..."
                             className="w-full dark:bg-zinc-800 border border-gray-300 dark:border-zinc-700 rounded-md p-2 text-sm text-gray-900 dark:text-zinc-200 resize-none focus:outline-none focus:ring-1 focus:ring-blue-600"
                             rows={3}
                         />
+                        <label
+        htmlFor="attachment"
+        className="inline-flex items-center px-3 py-2 bg-gray-100 rounded cursor-pointer hover:bg-gray-200"
+      >
+        <PaperClipIcon className="h-5 w-5 text-gray-600 mr-2" />
+        <span className="text-sm text-gray-700"></span>
+      </label>
+      <input
+        type="file"
+        id="attachment"
+        name="attachment"
+        className="hidden"
+        onChange={handleFileChange}
+      />
+
+      {/* Preview nama file */}
+      {fileName && (
+        <p className="text-sm text-gray-500">File terpilih: {fileName}</p>
+      )}
                         <button onClick={handleAddComment} className="bg-gradient-to-l from-blue-500 to-blue-600 transition-colors text-white text-sm px-5 py-2 rounded " >
-                            Post
+                            Kirim
                         </button>
                     </div>
                 </div>
@@ -167,7 +194,7 @@ const TaskDetails = () => {
                         </div>
                         <div className="flex items-center gap-2">
                             <CalendarIcon className="size-4 text-gray-500 dark:text-zinc-500" />
-                            Due : {format(new Date(task.due_date), "dd MMM yyyy")}
+                            Tenggat : {format(new Date(task.due_date), "dd MMM yyyy")}
                         </div>
                     </div>
                 </div>
@@ -175,12 +202,12 @@ const TaskDetails = () => {
                 {/* Project Info */}
                 {project && (
                     <div className="p-4 rounded-md bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-200 border border-gray-300 dark:border-zinc-800 ">
-                        <p className="text-xl font-medium mb-4">Project Details</p>
+                        <p className="text-xl font-medium mb-4">Detail Project</p>
                         <h2 className="text-gray-900 dark:text-zinc-100 flex items-center gap-2"> <PenIcon className="size-4" /> {project.name}</h2>
-                        <p className="text-xs mt-3">Project Start Date: {format(new Date(project.start_date), "dd MMM yyyy")}</p>
+                        <p className="text-xs mt-3">Tanggal Mulai Project: {format(new Date(project.start_date), "dd MMM yyyy")}</p>
                         <div className="flex flex-wrap gap-4 text-sm text-gray-500 dark:text-zinc-400 mt-3">
                             <span>Status: {project.status}</span>
-                            <span>Priority: {project.priority}</span>
+                            <span>Prioritas: {project.priority}</span>
                             <span>Progress: {project.progress}%</span>
                         </div>
                     </div>

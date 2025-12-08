@@ -98,7 +98,7 @@ export default function ProjectDetail() {
                     {[
                         { key: "tasks", label: "Tugas", icon: FileStackIcon },
                         { key: "calendar", label: "Kalender", icon: CalendarIcon },
-                        { key: "analytics", label: "Analitik", icon: BarChart3Icon },
+                        { key: "analytics", label: "Analisa", icon: BarChart3Icon },
                         { key: "settings", label: "Pengaturan", icon: SettingsIcon },
                     ].map((tabItem) => (
                         <button key={tabItem.key} onClick={() => { setActiveTab(tabItem.key); setSearchParams({ id: id, tab: tabItem.key }) }} className={`flex items-center gap-2 px-4 py-2 text-sm transition-all ${activeTab === tabItem.key ? "bg-zinc-100 dark:bg-zinc-800/80" : "hover:bg-zinc-50 dark:hover:bg-zinc-700"}`} >
