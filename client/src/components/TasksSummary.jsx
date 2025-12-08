@@ -22,21 +22,21 @@ export default function TasksSummary() {
 
     const summaryCards = [
         {
-            title: "My Tasks",
+            title: "Tugas Saya",
             count: myTasks.length,
             icon: User,
             color: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-400",
             items: myTasks.slice(0, 3)
         },
         {
-            title: "Overdue",
+            title: "Terlambat",
             count: overdueTasks.length,
             icon: AlertTriangle,
             color: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-400",
             items: overdueTasks.slice(0, 3)
         },
         {
-            title: "In Progress",
+            title: "Sedang Berlangsung",
             count: inProgressIssues.length,
             icon: Clock,
             color: "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-400",

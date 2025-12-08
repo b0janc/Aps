@@ -59,7 +59,7 @@ const ProjectTasks = ({ tasks }) => {
 
     const handleStatusChange = async (taskId, newStatus) => {
         try {
-            toast.loading("Updating status...");
+            toast.loading("Memperbarui status...");
             const token = await getToken();
             
             await api.put(`/api/tasks/${taskId}`, { status: newStatus}, {headers: 
@@ -70,7 +70,7 @@ const ProjectTasks = ({ tasks }) => {
             dispatch(updateTask(updatedTask));
 
             toast.dismissAll();
-            toast.success("Task status updated successfully");
+            toast.success("Status tugas berhasil diperbarui");
         } catch (error) {
             toast.dismissAll();
             toast.error(error?.response?.data?.message || error.message);
@@ -79,19 +79,18 @@ const ProjectTasks = ({ tasks }) => {
 
     const handleDelete = async () => {
         try {
-            const confirm = window.confirm("Are you sure you want to delete the selected tasks?");
+            const confirm = window.confirm("Apakah Anda yakin ingin menghapus tugas yang dipilih?");
             if (!confirm) return;
             const token = await getToken();
 
-            toast.loading("Deleting tasks...");
-
+            toast.loading("Menghapus tugas...");
             await api.post('/api/tasks/delete', { taskIds: selectedTasks }, {headers: 
                 {'Authorization': `Bearer ${token}`}})
 
             dispatch(deleteTask(selectedTasks));
 
             toast.dismissAll();
-            toast.success("Tasks deleted successfully");
+            toast.success("Tugas berhasil dihapus");
         } catch (error) {
             toast.dismissAll();
             toast.error(error?.response?.data?.message || error.message);
@@ -105,27 +104,27 @@ const ProjectTasks = ({ tasks }) => {
                 {["status", "type", "priority", "assignee"].map((name) => {
                     const options = {
                         status: [
-                            { label: "All Statuses", value: "" },
-                            { label: "To Do", value: "TODO" },
-                            { label: "In Progress", value: "IN_PROGRESS" },
-                            { label: "Done", value: "DONE" },
+                            { label: "Semua Status", value: "" },
+                            { label: "Perencanaan", value: "TODO" },
+                            { label: "Sedang Berlangsung", value: "IN_PROGRESS" },
+                            { label: "Selesai", value: "DONE" },
                         ],
                         type: [
-                            { label: "All Types", value: "" },
-                            { label: "Task", value: "TASK" },
+                            { label: "Semua Jenis", value: "" },
+                            { label: "Tugas", value: "TASK" },
                             { label: "Bug", value: "BUG" },
-                            { label: "Feature", value: "FEATURE" },
-                            { label: "Improvement", value: "IMPROVEMENT" },
-                            { label: "Other", value: "OTHER" },
+                            { label: "Fitur", value: "FEATURE" },
+                            { label: "Perbaikan", value: "IMPROVEMENT" },
+                            { label: "Lainnya", value: "OTHER" },
                         ],
                         priority: [
-                            { label: "All Priorities", value: "" },
-                            { label: "Low", value: "LOW" },
-                            { label: "Medium", value: "MEDIUM" },
-                            { label: "High", value: "HIGH" },
+                            { label: "Semua Prioritas", value: "" },
+                            { label: "Rendah", value: "LOW" },
+                            { label: "Sedang", value: "MEDIUM" },
+                            { label: "Tinggi", value: "HIGH" },
                         ],
                         assignee: [
-                            { label: "All Assignees", value: "" },
+                            { label: "Semua Penugasan", value: "" },
                             ...assigneeList.map((n) => ({ label: n, value: n })),
                         ],
                     };

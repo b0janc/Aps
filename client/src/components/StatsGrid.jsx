@@ -18,15 +18,15 @@ export default function StatsGrid() {
     const statCards = [
         {
             icon: FolderOpen,
-            title: "Total Projects",
+            title: "Total Project",
             value: stats.totalProjects,
-            subtitle: `projects in ${currentWorkspace?.name}`,
+            subtitle: `project di ${currentWorkspace?.name}`,
             bgColor: "bg-blue-500/10",
             textColor: "text-blue-500",
         },
         {
             icon: CheckCircle,
-            title: "Completed Projects",
+            title: "Project Selesai",
             value: stats.completedProjects,
             subtitle: `of ${stats.totalProjects} total`,
             bgColor: "bg-emerald-500/10",
@@ -34,15 +34,15 @@ export default function StatsGrid() {
         },
         {
             icon: Users,
-            title: "My Tasks",
+            title: "Tugas Saya",
             value: stats.myTasks,
-            subtitle: "assigned to me",
+            subtitle: "ditugaskan kepada saya",
             bgColor: "bg-purple-500/10",
             textColor: "text-purple-500",
         },
         {
             icon: AlertTriangle,
-            title: "Overdue",
+            title: "Terlambat",
             value: stats.overdueIssues,
             subtitle: "need attention",
             bgColor: "bg-amber-500/10",
@@ -55,10 +55,10 @@ export default function StatsGrid() {
             setStats({
                 totalProjects: currentWorkspace.projects.length,
                 activeProjects: currentWorkspace.projects.filter(
-                    (p) => p.status !== "CANCELLED" && p.status !== "COMPLETED"
+                    (p) => p.status !== "DIBATALKAN" && p.status !== "SELESAI"
                 ).length,
                 completedProjects: currentWorkspace.projects
-                    .filter((p) => p.status === "COMPLETED")
+                    .filter((p) => p.status === "SELESAI")
                     .reduce((acc, project) => acc + project.tasks.length, 0),
                 myTasks: currentWorkspace.projects.reduce(
                     (acc, project) =>

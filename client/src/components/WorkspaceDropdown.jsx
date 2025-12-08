@@ -140,7 +140,7 @@ function WorkspaceDropdown() {
                         className="p-2 cursor-pointer rounded group hover:bg-gray-100 dark:hover:bg-zinc-800" 
                     >
                         <p className="flex items-center text-xs gap-2 my-1 w-full text-blue-600 dark:text-blue-400 group-hover:text-blue-500 dark:group-hover:text-blue-300">
-                            <Plus className="w-4 h-4" /> Create Workspace
+                            <Plus className="w-4 h-4" /> Buat Workspace
                         </p>
                     </div>
                 </div>

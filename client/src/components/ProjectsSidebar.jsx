@@ -32,7 +32,7 @@ const ProjectSidebar = () => {
         <div className="mt-6 px-3">
             <div className="flex items-center justify-between px-3 py-2">
                 <h3 className="text-xs font-medium text-gray-500 dark:text-zinc-400 uppercase tracking-wider">
-                    Projects
+                    Project
                 </h3>
                 <Link to="/projects">
                     <button className="size-5 text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-zinc-800 rounded flex items-center justify-center transition-colors duration-200">

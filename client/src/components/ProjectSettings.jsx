@@ -63,7 +63,7 @@ export default function ProjectSettings({ project }) {
                 <form onSubmit={handleSubmit} className="space-y-4">
                     {/* Name */}
                     <div className="space-y-2">
-                        <label className={labelClasses}>Project Name</label>
+                        <label className={labelClasses}>Nama Project</label>
                         <input value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className={inputClasses} required />
                     </div>
 
@@ -78,20 +78,20 @@ export default function ProjectSettings({ project }) {
                         <div className="space-y-2">
                             <label className={labelClasses}>Status</label>
                             <select value={formData.status} onChange={(e) => setFormData({ ...formData, status: e.target.value })} className={inputClasses} >
-                                <option value="PLANNING">Planning</option>
-                                <option value="ACTIVE">Active</option>
-                                <option value="ON_HOLD">On Hold</option>
-                                <option value="COMPLETED">Completed</option>
-                                <option value="CANCELLED">Cancelled</option>
+                                <option value="PLANNING">Perencanaan</option>
+                                <option value="ACTIVE">Aktif</option>
+                                <option value="ON_HOLD">Ditunda</option>
+                                <option value="COMPLETED">Selesai</option>
+                                <option value="CANCELLED">Dibatalkan</option>
                             </select>
                         </div>
 
                         <div className="space-y-2">
-                            <label className={labelClasses}>Priority</label>
+                            <label className={labelClasses}>Prioritas</label>
                             <select value={formData.priority} onChange={(e) => setFormData({ ...formData, priority: e.target.value })} className={inputClasses} >
-                                <option value="LOW">Low</option>
-                                <option value="MEDIUM">Medium</option>
-                                <option value="HIGH">High</option>
+                                <option value="LOW">Rendah</option>
+                                <option value="MEDIUM">Sedang</option>
+                                <option value="HIGH">Tinggi</option>
                             </select>
                         </div>
                     </div>
@@ -99,11 +99,11 @@ export default function ProjectSettings({ project }) {
                     {/* Timeline */}
                     <div className="space-y-4 grid grid-cols-2 gap-4">
                         <div className="space-y-2">
-                            <label className={labelClasses}>Start Date</label>
+                            <label className={labelClasses}>Tanggal Mulai</label>
                             <input type="date" value={format(formData.start_date, "yyyy-MM-dd")} onChange={(e) => setFormData({ ...formData, start_date: new Date(e.target.value) })} className={inputClasses} />
                         </div>
                         <div className="space-y-2">
-                            <label className={labelClasses}>End Date</label>
+                            <label className={labelClasses}>Tanggal Selesai</label>
                             <input type="date" value={format(formData.end_date, "yyyy-MM-dd")} onChange={(e) => setFormData({ ...formData, end_date: new Date(e.target.value) })} className={inputClasses} />
                         </div>
                     </div>
@@ -126,7 +126,7 @@ export default function ProjectSettings({ project }) {
                 <div className={cardClasses}>
                     <div className="flex items-center justify-between gap-4">
                         <h2 className="text-lg font-medium text-zinc-900 dark:text-zinc-300 mb-4">
-                            Team Members <span className="text-sm text-zinc-600 dark:text-zinc-400">({project.members.length})</span>
+                            Anggota Tim <span className="text-sm text-zinc-600 dark:text-zinc-400">({project.members.length})</span>
                         </h2>
                         <button type="button" onClick={() => setIsDialogOpen(true)} className="p-2 rounded-lg border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800" >
                             <Plus className="size-4 text-zinc-900 dark:text-zinc-300" />

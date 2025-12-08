@@ -28,7 +28,7 @@ const ProjectCard = ({ project }) => {
                     {project.status.replace("_", " ")}
                 </span>
                 <span className="text-xs text-gray-500 dark:text-zinc-500 capitalize">
-                    {project.priority} priority
+                    {project.priority} prioritas
                 </span>
             </div>
 

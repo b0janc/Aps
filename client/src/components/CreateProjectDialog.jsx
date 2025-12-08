@@ -30,7 +30,7 @@ const CreateProjectDialog = ({ isDialogOpen, setIsDialogOpen }) => {
     e.preventDefault();
     try {
       if (!formData.team_lead) {
-        return toast.error("Please select a team lead");
+        return toast.error("Silakan pilih pemimpin tim");
       }
       setIsSubmitting(true);
       const { data } = await api.post(
@@ -64,7 +64,7 @@ const CreateProjectDialog = ({ isDialogOpen, setIsDialogOpen }) => {
         {/* --- HEADER --- */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-100 dark:border-zinc-800">
           <div>
-            <h2 className="text-xl font-semibold text-zinc-900 dark:text-white">Create New Project</h2>
+            <h2 className="text-xl font-semibold text-zinc-900 dark:text-white">Buat Proyek Baru</h2>
             {currentWorkspace && (
               <div className="flex items-center gap-2 mt-1">
                 <span className="text-xs text-zinc-500 dark:text-zinc-400">Workspace:</span>
@@ -101,11 +101,11 @@ const CreateProjectDialog = ({ isDialogOpen, setIsDialogOpen }) => {
 
             {/* Description */}
             <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Description</label>
+              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Deskripsi</label>
               <textarea
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                placeholder="Briefly describe the project goals..."
+                placeholder="Jelaskan secara singkat tujuan proyek..."
                 className="w-full px-4 py-2.5 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-white placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all min-h-[100px] resize-none"
               />
             </div>
@@ -120,11 +120,11 @@ const CreateProjectDialog = ({ isDialogOpen, setIsDialogOpen }) => {
                     onChange={(e) => setFormData({ ...formData, status: e.target.value })}
                     className="w-full px-4 py-2.5 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 appearance-none cursor-pointer"
                   >
-                    <option value="PLANNING">Planning</option>
-                    <option value="ACTIVE">Active</option>
-                    <option value="COMPLETED">Completed</option>
-                    <option value="ON_HOLD">On Hold</option>
-                    <option value="CANCELLED">Cancelled</option>
+                    <option value="PLANNING">Planing</option>
+                    <option value="ACTIVE">Aktif</option>
+                    <option value="COMPLETED">Selesai</option>
+                    <option value="ON_HOLD">Ditunda</option>
+                    <option value="CANCELLED">Dibatalkan</option>
                   </select>
                   {/* Custom Arrow Indicator could go here, keeping simple for no-func-change */}
                 </div>
@@ -137,9 +137,9 @@ const CreateProjectDialog = ({ isDialogOpen, setIsDialogOpen }) => {
                   onChange={(e) => setFormData({ ...formData, priority: e.target.value })}
                   className="w-full px-4 py-2.5 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 appearance-none cursor-pointer"
                 >
-                  <option value="LOW">Low</option>
-                  <option value="MEDIUM">Medium</option>
-                  <option value="HIGH">High</option>
+                  <option value="LOW">Rendah</option>
+                  <option value="MEDIUM">Sedang</option>
+                  <option value="HIGH">Tinggi</option>  
                 </select>
               </div>
             </div>
@@ -147,7 +147,7 @@ const CreateProjectDialog = ({ isDialogOpen, setIsDialogOpen }) => {
             {/* Grid: Dates */}
             <div className="grid grid-cols-2 gap-5">
               <div>
-                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Start Date</label>
+                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Tanggal Mulai</label>
                 <div className="relative">
                   <input
                     type="date"
@@ -158,7 +158,7 @@ const CreateProjectDialog = ({ isDialogOpen, setIsDialogOpen }) => {
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">End Date</label>
+                <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Tanggal Selesai</label>
                 <div className="relative">
                   <input
                     type="date"
@@ -175,7 +175,7 @@ const CreateProjectDialog = ({ isDialogOpen, setIsDialogOpen }) => {
 
             {/* Lead */}
             <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Project Lead <span className="text-red-500">*</span></label>
+              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Pimpinan Project <span className="text-red-500">*</span></label>
               <select
                 value={formData.team_lead}
                 onChange={(e) =>
@@ -189,7 +189,7 @@ const CreateProjectDialog = ({ isDialogOpen, setIsDialogOpen }) => {
                 }
                 className="w-full px-4 py-2.5 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 appearance-none cursor-pointer"
               >
-                <option value="">Select a leader...</option>
+                <option value="">Pilih pimpinan...</option>
                 {currentWorkspace?.members?.map((member) => (
                   <option key={member.id} value={member?.user?.email}>
                     {member?.user?.email}
@@ -200,7 +200,7 @@ const CreateProjectDialog = ({ isDialogOpen, setIsDialogOpen }) => {
 
             {/* Team Members */}
             <div>
-              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Team Members</label>
+              <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Anggota Tim</label>
               <select
                 className="w-full px-4 py-2.5 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 appearance-none cursor-pointer mb-3"
                 value="" 
@@ -216,7 +216,7 @@ const CreateProjectDialog = ({ isDialogOpen, setIsDialogOpen }) => {
                   }
                 }}
               >
-                <option value="">+ Add team member</option>
+                <option value="">+ Tambahkan anggota tim</option>
                 {currentWorkspace?.members
                   ?.filter(
                     (member) =>
@@ -232,7 +232,7 @@ const CreateProjectDialog = ({ isDialogOpen, setIsDialogOpen }) => {
               {/* Display selected team members as Chips */}
               <div className="flex flex-wrap gap-2">
                 {formData.team_members.length === 0 && (
-                  <p className="text-xs text-zinc-400 italic">No members selected yet.</p>
+                  <p className="text-xs text-zinc-400 italic">Belum ada anggota yang dipilih.</p>
                 )}
                 {formData.team_members.map((email) => (
                   <div
@@ -272,10 +272,10 @@ const CreateProjectDialog = ({ isDialogOpen, setIsDialogOpen }) => {
             {isSubmitting ? (
               <>
                 <div className="size-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                Creating...
+                Membuat...
               </>
             ) : (
-              "Create Project"
+              "Buat Project"
             )}
           </button>
         </div>
