@@ -2,10 +2,11 @@ import express from 'express';
 import { addComment,getTaskComments } from '../controllers/commentController.js';
 import { upload } from "../middlewares/uploadMiddleware.js";
 import { protect } from "../middlewares/authMiddlewares.js";
+import * as commentController from '../controllers/commentController.js';
 
 const commentRouter = express.Router();
 const upload = multer({ dest: 'uploads/' });
-router.post(
+commentRouter.post(
     '/comments', 
     protect, // Middleware otentikasi
     upload.single('file'), // Nama field file harus 'file'
