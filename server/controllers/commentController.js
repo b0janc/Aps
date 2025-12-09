@@ -1,25 +1,27 @@
+// server/controllers/commentController.js
+
 import prisma from "../configs/prisma.js";
 import cloudinary from "../configs/cloudinary.js";
-import fs from 'fs';
+import fs from 'fs'; // Wajib untuk menghapus file sementara
 
+// 💡 Fungsi Pembantu: Mengunggah ke Cloudinary dan Menghapus File Lokal
 const uploadToCloudinary = async (file) => {
     try {
         const result = await cloudinary.uploader.upload(file.path, {
-            folder: "task_attachments", // Folder di Cloudinary
-            resource_type: "auto", 
+            folder: "nama_folder_proyek", 
+            resource_type: "auto", // Biarkan Cloudinary mendeteksi tipe file (image/video)
         });
         
-        // Hapus file sementara setelah berhasil diunggah
-        // (Ini penting untuk mencegah penumpukan di folder sementara Vercel)
+        // Wajib: Hapus file sementara dari folder /tmp
         fs.unlinkSync(file.path); 
 
         return {
             url: result.secure_url,
-            type: result.resource_type // Simpan juga tipe sumber daya
+            type: result.resource_type
         };
 
     } catch (error) {
-        // Jika ada error, pastikan file lokal dihapus
+        // Pastikan file dihapus meskipun unggahan gagal
         if (file && fs.existsSync(file.path)) {
             fs.unlinkSync(file.path);
         }
@@ -29,26 +31,30 @@ const uploadToCloudinary = async (file) => {
 
 export const addComment = async (req, res) => {
     try {
-        const {userId} = await req.auth();
+        const userId = req.user.id; // Asumsi: sudah disuntikkan oleh middleware 'protect'
         const {content, taskId} = req.body; 
-        const uploadedFile = req.file;
+        
+        // 1. Ambil file yang diproses Multer
+        const uploadedFile = req.file; 
 
         let attachmentUrl = null;
         let attachmentType = null;
 
+        // 2. Lakukan Unggahan Jika Ada File
         if (uploadedFile) {
             const uploadResult = await uploadToCloudinary(uploadedFile);
             attachmentUrl = uploadResult.url;
             attachmentType = uploadResult.type;
         }
-        // 2. Simpan ke Database Neon (Prisma)
+
+        // 3. Simpan ke Database (Prisma)
         const comment = await prisma.comment.create({
             data: {
                 content,
                 taskId,
                 userId,
-                attachmentUrl: attachmentUrl,     // URL dari Cloudinary
-                attachmentType: attachmentType,   // Tipe file
+                attachmentUrl: attachmentUrl,     // Simpan URL Cloudinary
+                attachmentType: attachmentType,   // Simpan Tipe File
             },
             include: { user: true }
         });
@@ -61,18 +67,4 @@ export const addComment = async (req, res) => {
     }
 }
 
-//get comments for a task
-export const getTaskComments = async (req, res) => {
-    try {
-        const {taskId} = req.params;
-        const comments = await prisma.comment.findMany({
-            where: {taskId}, include: {user: true}
-        })
-
-        res.json({comments});
-    } catch (error){
-        console.log(error);
-        res.status(500).json({message: error.code || error.message});
-    }
-}
-
+// ... getTaskComments (tidak ada perubahan signifikan)

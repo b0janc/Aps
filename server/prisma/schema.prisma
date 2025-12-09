@@ -60,7 +60,6 @@ model User {
 
 model Workspace {
     id          String   @id
-    userIs      String
     name        String
     slug        String   @unique
     description String?
@@ -140,9 +139,10 @@ model Comment {
     content   String
     userId    String
     taskId    String
+    attachmentUrl   String?  
+    attachmentType  String?
     createdAt DateTime @default(now())
-    attachmentUrl String? 
-    attachmentType String? 
+
 
     user User @relation(fields: [userId], references: [id], onDelete: Cascade)
     task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)

@@ -1,46 +1,39 @@
 // server/routes/commentRoutes.js
 
 import express from 'express';
-import multer from 'multer';
-// 💡 PASTIKAN: Nama file ini benar (authMiddlewares.js vs authMiddleware.js)
-import { protect } from '../middlewares/authMiddlewares.js'; 
-import { addComment, getTaskComments } from '../controllers/commentController.js';
+import multer from 'multer'; // 1. Tambahkan Multer
+import { protect } from '../middlewares/authMiddlewares.js';
+import { addComment, getTaskComments } from '../controllers/commentController.js'; 
 
-// 💡 Perbaikan: Deklarasi router
-const commentRouter = express.Router(); 
+const commentRouter = express.Router();
 
-// --- KONFIGURASI MULTER (Wajib /tmp di Serverless) ---
+// --- Konfigurasi Multer untuk Serverless ---
 const storage = multer.diskStorage({
+  // 💡 Wajib: Gunakan '/tmp' di lingkungan serverless
   destination: (req, file, cb) => {
-    cb(null, '/tmp'); // Path absolut
+    cb(null, '/tmp'); 
   },
   filename: (req, file, cb) => {
     const cleanName = file.originalname.replace(/\s+/g, '_');
     cb(null, Date.now() + '-' + cleanName);
   }
 });
+const upload = multer({ 
+    storage: storage,
+    limits: { fileSize: 1024 * 1024 * 5 } // Batasi ukuran file (contoh: 5MB)
+});
+// ------------------------------------------
 
-const upload = multer({ storage: storage });
-// -----------------------------------------------
-
-// Rute untuk POST/Menambah Komentar (Menggunakan Middleware)
-// 💡 Perbaikan: Menggunakan '/' (karena router ini biasanya di-mount di /api/comments)
-// 💡 Perbaikan: Memanggil fungsi addComment secara langsung
+// Rute POST untuk menambah komentar
 commentRouter.post(
     '/', 
     protect, 
-    upload.single('attachment'), // Gunakan nama bidang file yang sesuai (misal: 'attachment')
-    addComment
+    // 2. Middleware Multer: 'attachment' adalah nama field di form-data client
+    upload.single('attachment'), 
+    addComment 
 );
 
-// Rute untuk GET/Mengambil Komentar berdasarkan Task ID
-// 💡 Perbaikan: Menggunakan '/:taskId'
-// 💡 Perbaikan: Memanggil fungsi getTaskComments secara langsung
-commentRouter.get(
-    '/:taskId', 
-    protect, 
-    getTaskComments
-);
+// Rute GET (Tidak ada perubahan)
+commentRouter.get('/:taskId', protect, getTaskComments);
 
-// 💡 Perbaikan: Ekspor variabel yang sudah dideklarasikan
 export default commentRouter;
