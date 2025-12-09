@@ -66,6 +66,7 @@ const TaskDetails = () => {
   };
 
   const handleAddComment = async () => {
+    
     // Komentar harus ada Teks ATAU File
     if (!newComment.trim() && !fileAttachment) {
       toast.error("Komentar atau lampiran tidak boleh kosong.");
