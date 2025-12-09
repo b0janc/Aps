@@ -1,19 +1,18 @@
+// server/routes/commentRoutes.js
+
 import express from 'express';
 import multer from 'multer';
-import { protect } from '../middlewares/authMiddlewares.js';
-import { addComment,getTaskComments } from '../controllers/commentController.js';
+// 💡 PASTIKAN: Nama file ini benar (authMiddlewares.js vs authMiddleware.js)
+import { protect } from '../middlewares/authMiddlewares.js'; 
+import { addComment, getTaskComments } from '../controllers/commentController.js';
 
-const commentRouter = express.Router();
+// 💡 Perbaikan: Deklarasi router
+const commentRouter = express.Router(); 
 
-commentRouter.post('/', addComment);
-commentRouter.get('/:taskId', getTaskComments);
-
-
-// --- SOLUSI ANTI-CRASH VERCEL ---
-// Kita wajib menggunakan folder '/tmp' karena folder lain dikunci (Read-Only)
+// --- KONFIGURASI MULTER (Wajib /tmp di Serverless) ---
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    cb(null, '/tmp'); // Path absolut ke folder sementara Vercel
+    cb(null, '/tmp'); // Path absolut
   },
   filename: (req, file, cb) => {
     const cleanName = file.originalname.replace(/\s+/g, '_');
@@ -22,15 +21,26 @@ const storage = multer.diskStorage({
 });
 
 const upload = multer({ storage: storage });
-// -------------------------------
+// -----------------------------------------------
 
+// Rute untuk POST/Menambah Komentar (Menggunakan Middleware)
+// 💡 Perbaikan: Menggunakan '/' (karena router ini biasanya di-mount di /api/comments)
+// 💡 Perbaikan: Memanggil fungsi addComment secara langsung
 commentRouter.post(
-    '/comments', 
+    '/', 
     protect, 
-    upload.single('file'), 
-    commentController.addComment
+    upload.single('attachment'), // Gunakan nama bidang file yang sesuai (misal: 'attachment')
+    addComment
 );
 
-commentRouter.get('/comments/:taskId', protect, commentController.getTaskComments);
+// Rute untuk GET/Mengambil Komentar berdasarkan Task ID
+// 💡 Perbaikan: Menggunakan '/:taskId'
+// 💡 Perbaikan: Memanggil fungsi getTaskComments secara langsung
+commentRouter.get(
+    '/:taskId', 
+    protect, 
+    getTaskComments
+);
 
-export default router;
+// 💡 Perbaikan: Ekspor variabel yang sudah dideklarasikan
+export default commentRouter;
