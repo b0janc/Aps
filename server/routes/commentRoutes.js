@@ -5,6 +5,10 @@ import { addComment,getTaskComments } from '../controllers/commentController.js'
 
 const commentRouter = express.Router();
 
+commentRouter.post('/', addComment);
+commentRouter.get('/:taskId', getTaskComments);
+
+
 // --- SOLUSI ANTI-CRASH VERCEL ---
 // Kita wajib menggunakan folder '/tmp' karena folder lain dikunci (Read-Only)
 const storage = multer.diskStorage({
@@ -27,8 +31,6 @@ commentRouter.post(
     commentController.addComment
 );
 
-router.get('/comments/:taskId', protect, commentController.getTaskComments);
-commentRouter.post('/', addComment);
-commentRouter.get('/:taskId', getTaskComments);
+commentRouter.get('/comments/:taskId', protect, commentController.getTaskComments);
 
 export default router;
