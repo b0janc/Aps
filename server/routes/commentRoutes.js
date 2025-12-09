@@ -1,9 +1,9 @@
 import express from 'express';
 import multer from 'multer';
 import { protect } from '../middlewares/authMiddleware.js';
-import * as commentController from '../controllers/commentController.js';
+import { addComment,getTaskComments } from '../controllers/commentController.js';
 
-const router = express.Router();
+const commentRouter = express.Router();
 
 // --- SOLUSI ANTI-CRASH VERCEL ---
 // Kita wajib menggunakan folder '/tmp' karena folder lain dikunci (Read-Only)
@@ -20,7 +20,7 @@ const storage = multer.diskStorage({
 const upload = multer({ storage: storage });
 // --------------------------------
 
-router.post(
+commentRouter.post(
     '/comments', 
     protect, 
     upload.single('file'), 
@@ -28,5 +28,7 @@ router.post(
 );
 
 router.get('/comments/:taskId', protect, commentController.getTaskComments);
+commentRouter.post('/', addComment);
+commentRouter.get('/:taskId', getTaskComments);
 
 export default router;
