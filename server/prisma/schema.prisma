@@ -60,6 +60,7 @@ model User {
 
 model Workspace {
     id          String   @id
+    userIs      String
     name        String
     slug        String   @unique
     description String?
