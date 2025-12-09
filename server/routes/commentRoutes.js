@@ -1,37 +1,32 @@
 import express from 'express';
-import multer from 'multer'; // WAJIB import ini
-import { protect } from "../middlewares/authMiddleware.js"; // Pastikan ejaan file middleware benar
+import multer from 'multer';
+import { protect } from '../middlewares/authMiddleware.js';
 import * as commentController from '../controllers/commentController.js';
 
 const router = express.Router();
 
-// --- KONFIGURASI MULTER (VERCEL SAFE) ---
+// --- SOLUSI ANTI-CRASH VERCEL ---
+// Kita wajib menggunakan folder '/tmp' karena folder lain dikunci (Read-Only)
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    // Gunakan '/tmp' agar bisa jalan di Vercel
-    cb(null, '/tmp'); 
+    cb(null, '/tmp'); // Path absolut ke folder sementara Vercel
   },
   filename: (req, file, cb) => {
-    // Bersihkan nama file dari spasi
-    const uniqueName = Date.now() + '-' + file.originalname.replace(/\s/g, '_');
-    cb(null, uniqueName);
+    const cleanName = file.originalname.replace(/\s+/g, '_');
+    cb(null, Date.now() + '-' + cleanName);
   }
 });
 
 const upload = multer({ storage: storage });
-// ----------------------------------------
+// --------------------------------
 
-// Route POST: Menambah komentar dengan file attachment
-// Endpoint: /api/comments
 router.post(
     '/comments', 
     protect, 
-    upload.single('file'), // Middleware Multer menangani file di sini
+    upload.single('file'), 
     commentController.addComment
 );
 
-// Route GET: Mengambil komentar berdasarkan taskId
-// Endpoint: /api/comments/:taskId
 router.get('/comments/:taskId', protect, commentController.getTaskComments);
 
 export default router;
