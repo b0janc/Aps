@@ -1,40 +1,64 @@
 import prisma from "../configs/prisma.js";
+import cloudinary from "../configs/cloudinary.js";
+import fs from 'fs';
+
+const uploadToCloudinary = async (file) => {
+    try {
+        const result = await cloudinary.uploader.upload(file.path, {
+            folder: "task_attachments", // Folder di Cloudinary
+            resource_type: "auto", 
+        });
+        
+        // Hapus file sementara setelah berhasil diunggah
+        // (Ini penting untuk mencegah penumpukan di folder sementara Vercel)
+        fs.unlinkSync(file.path); 
+
+        return {
+            url: result.secure_url,
+            type: result.resource_type // Simpan juga tipe sumber daya
+        };
+
+    } catch (error) {
+        // Jika ada error, pastikan file lokal dihapus
+        if (file && fs.existsSync(file.path)) {
+            fs.unlinkSync(file.path);
+        }
+        throw new Error("Cloudinary upload failed: " + error.message);
+    }
+};
 
 export const addComment = async (req, res) => {
     try {
         const {userId} = await req.auth();
         const {content, taskId} = req.body; 
+        const uploadedFile = req.file;
 
-        //check if user is projectmember
-        const task = await prisma.task.findUnique({
-            where: {id: taskId},
-        });
+        let attachmentUrl = null;
+        let attachmentType = null;
 
-        const project = await prisma.project.findUnique({
-            where: {id: task.projectId},
-            include: {members: {include: {user: true}}}
-        });
-
-        if(!project){
-            return res.status(404).json({message : "Project not found"});
+        if (uploadedFile) {
+            const uploadResult = await uploadToCloudinary(uploadedFile);
+            attachmentUrl = uploadResult.url;
+            attachmentType = uploadResult.type;
         }
-
-        const member = project.members.find((member) => member.userId === userId);
-
-        if(!member){
-            return res.status(403).json({message : "You are not a member of this project"});
-        }
-
-        const comment = await prisma.comment.create({data: 
-            { taskId, content, userId},
-            include: {user: true}
+        // 2. Simpan ke Database Neon (Prisma)
+        const comment = await prisma.comment.create({
+            data: {
+                content,
+                taskId,
+                userId,
+                attachmentUrl: attachmentUrl,     // URL dari Cloudinary
+                attachmentType: attachmentType,   // Tipe file
+            },
+            include: { user: true }
         });
-        res.json({comment, message: "Comment added successfully"});
 
-} catch (error){
-    console.log(error);
-    res.status(500).json({message: error.code || error.message});
-}
+        res.status(201).json({ comment, message: "Comment added successfully" });
+
+    } catch (error) {
+        console.error("Add Comment Error:", error);
+        res.status(500).json({ message: error.message || "Internal server error" });
+    }
 }
 
 //get comments for a task
@@ -51,3 +75,4 @@ export const getTaskComments = async (req, res) => {
         res.status(500).json({message: error.code || error.message});
     }
 }
+

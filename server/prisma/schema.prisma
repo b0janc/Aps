@@ -140,6 +140,8 @@ model Comment {
     userId    String
     taskId    String
     createdAt DateTime @default(now())
+    attachmentUrl String? 
+    attachmentType String? 
 
     user User @relation(fields: [userId], references: [id], onDelete: Cascade)
     task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
