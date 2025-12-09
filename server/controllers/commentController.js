@@ -67,4 +67,16 @@ export const addComment = async (req, res) => {
     }
 }
 
-// ... getTaskComments (tidak ada perubahan signifikan)
+export const getTaskComments = async (req, res) => {
+    try {
+        const {taskId} = req.params;
+        const comments = await prisma.comment.findMany({
+            where: {taskId}, include: {user: true}
+        })
+
+        res.json({comments});
+    } catch (error){
+        console.log(error);
+        res.status(500).json({message: error.code || error.message});
+    }
+}
