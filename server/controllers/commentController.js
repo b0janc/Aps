@@ -11,7 +11,7 @@ const uploadToCloudinary = async (file) => {
         
         // Hapus file sementara setelah berhasil diunggah
         // (Ini penting untuk mencegah penumpukan di folder sementara Vercel)
-        fs.unlinkSync(file.path); 
+        //fs.unlinkSync(file.path); 
 
         return {
             url: result.secure_url,
