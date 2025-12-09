@@ -1,20 +1,37 @@
 import express from 'express';
-import { addComment,getTaskComments } from '../controllers/commentController.js';
-import { upload } from "../middlewares/uploadMiddleware.js";
-import { protect } from "../middlewares/authMiddlewares.js";
+import multer from 'multer'; // WAJIB import ini
+import { protect } from "../middlewares/authMiddleware.js"; // Pastikan ejaan file middleware benar
 import * as commentController from '../controllers/commentController.js';
 
-const commentRouter = express.Router();
-const upload = multer({ dest: 'uploads/' });
-commentRouter.post(
+const router = express.Router();
+
+// --- KONFIGURASI MULTER (VERCEL SAFE) ---
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    // Gunakan '/tmp' agar bisa jalan di Vercel
+    cb(null, '/tmp'); 
+  },
+  filename: (req, file, cb) => {
+    // Bersihkan nama file dari spasi
+    const uniqueName = Date.now() + '-' + file.originalname.replace(/\s/g, '_');
+    cb(null, uniqueName);
+  }
+});
+
+const upload = multer({ storage: storage });
+// ----------------------------------------
+
+// Route POST: Menambah komentar dengan file attachment
+// Endpoint: /api/comments
+router.post(
     '/comments', 
-    protect, // Middleware otentikasi
-    upload.single('file'), // Nama field file harus 'file'
+    protect, 
+    upload.single('file'), // Middleware Multer menangani file di sini
     commentController.addComment
 );
 
-commentRouter.post('/', addComment);
-commentRouter.get('/:taskId', getTaskComments);
+// Route GET: Mengambil komentar berdasarkan taskId
+// Endpoint: /api/comments/:taskId
+router.get('/comments/:taskId', protect, commentController.getTaskComments);
 
-
-export default commentRouter;
+export default router;
