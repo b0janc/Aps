@@ -1,6 +1,6 @@
 import express from 'express';
 import multer from 'multer';
-import { protect } from '../middlewares/authMiddleware.js';
+import { protect } from '../middlewares/authMiddlewares.js';
 import { addComment,getTaskComments } from '../controllers/commentController.js';
 
 const commentRouter = express.Router();
