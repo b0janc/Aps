@@ -7,7 +7,6 @@ import { CalendarIcon, MessageCircle, PenIcon } from "lucide-react";
 import { PaperClipIcon } from "@heroicons/react/24/outline";
 import { useAuth, useUser } from "@clerk/clerk-react";
 import api from "../configs/api";
-import CommentItem from "../components/CommentItem";
 
 const TaskDetails = () => {
   const [fileAttachment, setFileAttachment] = useState(null);

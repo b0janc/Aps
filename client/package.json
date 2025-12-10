@@ -11,11 +11,14 @@
   },
   "dependencies": {
     "@clerk/clerk-react": "^5.53.4",
+    "@clerk/localizations": "^3.30.0",
     "@heroicons/react": "^2.2.0",
     "@reduxjs/toolkit": "^2.8.2",
     "@tailwindcss/vite": "^4.1.12",
     "axios": "^1.13.1",
+    "clsx": "^2.1.1",
     "date-fns": "^4.1.0",
+    "framer-motion": "^12.23.25",
     "lucide-react": "^0.540.0",
     "multer": "^2.0.2",
     "react": "^19.1.1",
@@ -24,6 +27,7 @@
     "react-redux": "^9.2.0",
     "react-router-dom": "^7.8.1",
     "recharts": "^3.1.2",
+    "tailwind-merge": "^3.4.0",
     "tailwindcss": "^4.1.12"
   },
   "devDependencies": {
