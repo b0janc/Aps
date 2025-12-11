@@ -34,7 +34,7 @@ const ProjectSidebar = () => {
                 <h3 className="text-xs font-medium text-gray-500 dark:text-zinc-400 uppercase tracking-wider">
                     Project
                 </h3>
-                <Link to="/projects">
+                <Link to="/dashboard/projects">
                     <button className="size-5 text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-zinc-800 rounded flex items-center justify-center transition-colors duration-200">
                         <ArrowRightIcon className="size-3" />
                     </button>

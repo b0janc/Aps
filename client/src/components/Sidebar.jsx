@@ -11,9 +11,9 @@ const Sidebar = ({ isSidebarOpen, setIsSidebarOpen }) => {
     const {openUserProfile} = useClerk();
 
     const menuItems = [
-        { name: 'Dashboard', href: '/', icon: LayoutDashboardIcon },
-        { name: 'Project', href: '/projects', icon: FolderOpenIcon },
-        { name: 'Tim', href: '/team', icon: UsersIcon },
+        { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboardIcon },
+        { name: 'Project', href: '/dashboard/projects', icon: FolderOpenIcon },
+        { name: 'Tim', href: '/dashboard/team', icon: UsersIcon },
     ]
 
     const sidebarRef = useRef(null);
