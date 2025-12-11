@@ -4,11 +4,8 @@ import { useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
 import { useUser } from '@clerk/clerk-react';
 
-
 function MyTasksSidebar() {
-
-    const {user} = useUser();
-
+    const { user } = useUser();
     const { currentWorkspace } = useSelector((state) => state.workspace);
     const [showMyTasks, setShowMyTasks] = useState(false);
     const [myTasks, setMyTasks] = useState([]);
@@ -31,7 +28,10 @@ function MyTasksSidebar() {
     const fetchUserTasks = () => {
         const userId = user?.id || '';
         if (!userId || !currentWorkspace) return;
+        
+        // Ambil semua tugas dari semua proyek di workspace ini
         const currentWorkspaceTasks = currentWorkspace.projects.flatMap((project) => {
+            // Pastikan task & assignee ada sebelum filter
             return project.tasks.filter((task) => task?.assignee?.id === userId);
         });
 
@@ -39,8 +39,8 @@ function MyTasksSidebar() {
     }
 
     useEffect(() => {
-        fetchUserTasks()
-    }, [currentWorkspace])
+        fetchUserTasks();
+    }, [currentWorkspace, user]); // Tambahkan user ke dependency array
 
     return (
         <div className="mt-6 px-3">
@@ -67,8 +67,14 @@ function MyTasksSidebar() {
                                 Tidak ada yang ditugaskan
                             </div>
                         ) : (
-                            myTasks.map((task, index) => (
-                                <Link key={index} to={`/dashboard/tasks/${task.projectId}&taskId=${task.id}`} className="w-full rounded-lg transition-all duration-200 text-gray-700 dark:text-zinc-300 hover:bg-gray-100 dark:hover:bg-zinc-800 hover:text-black dark:hover:text-white" >
+                            myTasks.map((task) => (
+                                /* --- PERBAIKAN DI SINI --- */
+                                /* Gunakan format /dashboard/tasks/ID agar tidak mental */
+                                <Link 
+                                    key={task.id} 
+                                    to={`/dashboard/tasks/taskDetails?projectId=${task.projectId}&taskId=${task.id}`} 
+                                    className="w-full block rounded-lg transition-all duration-200 text-gray-700 dark:text-zinc-300 hover:bg-gray-100 dark:hover:bg-zinc-800 hover:text-black dark:hover:text-white" 
+                                >
                                     <div className="flex items-center gap-2 px-3 py-2 w-full min-w-0">
                                         <div className={`w-2 h-2 rounded-full ${getTaskStatusColor(task.status)} flex-shrink-0`} />
                                         <div className="flex-1 min-w-0">
