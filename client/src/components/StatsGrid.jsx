@@ -55,10 +55,10 @@ export default function StatsGrid() {
             setStats({
                 totalProjects: currentWorkspace.projects.length,
                 activeProjects: currentWorkspace.projects.filter(
-                    (p) => p.status !== "DIBATALKAN" && p.status !== "SELESAI"
+                    (p) => p.status !== "CANCELLED" && p.status !== "COMPLETED"
                 ).length,
                 completedProjects: currentWorkspace.projects
-                    .filter((p) => p.status === "SELESAI")
+                    .filter((p) => p.status === "COMPLETED")
                     .reduce((acc, project) => acc + project.tasks.length, 0),
                 myTasks: currentWorkspace.projects.reduce(
                     (acc, project) =>
