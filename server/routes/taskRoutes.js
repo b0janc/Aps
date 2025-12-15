@@ -1,15 +1,11 @@
-// server/routes/taskRoutes.js
-import express from 'express';
-import { createTask, updateTask, deleteTask, getTask } from '../controllers/taskController.js'; // <-- Import getTask
-import { protect } from '../middleware/authMiddleware.js';
+import express from "express";
 
-const router = express.Router();
+import { createTask, deleteTask, updateTask } from "../controllers/taskController.js";
 
-router.post('/', protect, createTask);
-router.put('/:id', protect, updateTask);
-router.delete('/:id', protect, deleteTask); // Perbaikan: deleteTask biasanya butuh /:id
+const taskRouter = express.Router();
 
-// --- TAMBAHKAN BARIS INI ---
-router.get('/:id', protect, getTask); 
+taskRouter.post('/', createTask);
+taskRouter.put('/:id', updateTask);
+taskRouter.post('/delete', deleteTask);
 
-export default router;
+export default taskRouter;

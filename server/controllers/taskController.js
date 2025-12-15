@@ -4,38 +4,6 @@ import { inngest } from "../inngest/index.js";
 // ==========================================
 // 1. CREATE TASK (AS SEEN IN VIDEO - BUGGY)
 // ==========================================
-// server/controllers/taskController.js
-
-// ... fungsi create, update, delete yang sudah ada ...
-
-// --- TAMBAHKAN INI ---
-export const getTask = async (req, res) => {
-  try {
-    const { id } = req.params; // Mengambil ID dari URL
-
-    const task = await prisma.task.findUnique({
-      where: { id: id },
-      include: {
-        project: true,    // Sertakan data Proyek
-        assignee: true,   // Sertakan data orang yang ditugaskan
-        comments: {       // Sertakan komentar
-          include: { user: true }
-        }
-      }
-    });
-
-    if (!task) {
-      return res.status(404).json({ message: "Tugas tidak ditemukan" });
-    }
-
-    res.status(200).json(task);
-
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: error.message });
-  }
-};
-
 export const createTask = async (req, res) => {
     try {
         // Asumsi video menggunakan req.auth() dari Clerk middleware
