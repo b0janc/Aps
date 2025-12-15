@@ -44,10 +44,10 @@ const App = () => {
                     {/* HAPUS '/dashboard' dari path anak, cukup tulis nama akhirnya saja */}
                     
                     {/* URL Asli: /dashboard/team */}
-                    <Route path="team" element={<Team />} /> 
+                    <Route path="/dashboard/team" element={<Team />} /> 
 
                     {/* URL Asli: /dashboard/projects */}
-                    <Route path="projects" element={<Projects />} />
+                    <Route path="/dashboard/projects" element={<Projects />} />
 
                     {/* URL Asli: /dashboard/projects/123 */}
                     <Route path="projects/:id" element={<ProjectDetails />} />

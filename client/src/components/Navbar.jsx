@@ -1,4 +1,4 @@
-import { SearchIcon, PanelLeft, MoonIcon, SunIcon } from 'lucide-react'
+import { Search, PanelLeft, Moon, Sun, Bell } from 'lucide-react'
 import { useDispatch, useSelector } from 'react-redux'
 import { toggleTheme } from '../features/themeSlice'
 import { UserButton } from '@clerk/clerk-react'
@@ -9,77 +9,86 @@ const Navbar = ({ setIsSidebarOpen }) => {
     const { theme } = useSelector(state => state.theme);
 
     return (
-        // 1. Container: Sticky + Backdrop Blur + Full Width
-        <header className="sticky top-0 z-20 w-full bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md border-b border-gray-200 dark:border-zinc-800">
-            <div className="flex h-16 items-center justify-between px-4 sm:px-6 lg:px-8">
+        // 1. Container: Sticky + Glassmorphism Effect + Subtle Border
+        <header className="sticky top-0 z-40 w-full bg-white/80 dark:bg-zinc-950/80 backdrop-blur-md border-b border-gray-200/60 dark:border-zinc-800/60 transition-colors duration-300">
+            <div className="flex h-16 items-center justify-between px-4 sm:px-6 lg:px-8 max-w-[1920px] mx-auto">
                 
-                {/* --- LEFT SECTION --- */}
+                {/* --- LEFT SECTION: Sidebar Trigger & Search --- */}
                 <div className="flex items-center gap-4 flex-1">
                     {/* Mobile Sidebar Trigger */}
                     <button 
                         onClick={() => setIsSidebarOpen((prev) => !prev)} 
-                        className="sm:hidden p-2 -ml-2 rounded-lg text-gray-500 hover:bg-gray-100 dark:text-zinc-400 dark:hover:bg-zinc-800 transition-colors"
+                        className="sm:hidden p-2 -ml-2 rounded-md text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 transition-colors"
                     >
-                        <PanelLeft size={20} />
+                        <PanelLeft size={20} strokeWidth={1.5} />
                     </button>
 
-                    {/* Modern Search Input */}
-                    <div className="hidden sm:flex items-center max-w-md w-full relative group">
-                        <SearchIcon className="absolute left-3 text-gray-400 dark:text-zinc-500 size-4 group-focus-within:text-blue-500 transition-colors" />
+                    {/* Elegant Search Input */}
+                    <div className="hidden sm:flex items-center max-w-sm w-full relative group">
+                        <div className="absolute left-3 text-gray-400 dark:text-zinc-500 pointer-events-none group-focus-within:text-blue-500 transition-colors">
+                            <Search size={16} strokeWidth={1.5} />
+                        </div>
                         <input
                             type="text"
-                            placeholder="Cari..."
+                            placeholder="Cari sesuatu..."
                             className="
-                                w-full pl-10 pr-12 py-2 
-                                bg-gray-100 dark:bg-zinc-800 
-                                border-none outline-none 
-                                rounded-full 
-                                text-sm text-gray-900 dark:text-zinc-100 
-                                placeholder-gray-500 dark:placeholder-zinc-500
-                                focus:ring-2 focus:ring-blue-500/20 focus:bg-white dark:focus:bg-zinc-900
-                                transition-all duration-200
+                                w-full h-10 pl-10 pr-12
+                                bg-gray-100/50 dark:bg-zinc-900/50 
+                                border border-transparent 
+                                focus:bg-white dark:focus:bg-zinc-950
+                                focus:border-blue-500/30 dark:focus:border-blue-500/30
+                                outline-none 
+                                rounded-xl 
+                                text-sm text-gray-700 dark:text-zinc-200 
+                                placeholder-gray-400 dark:placeholder-zinc-500
+                                focus:ring-4 focus:ring-blue-500/10
+                                transition-all duration-200 ease-in-out
                             "
                         />
-                        {/* Visual Shortcut Hint (Hiasan Modern) */}
-                        <div className="absolute right-3 flex items-center gap-1 pointer-events-none">
-                            <span className="text-[10px] font-medium text-gray-400 dark:text-zinc-500 border border-gray-200 dark:border-zinc-700 rounded px-1.5 py-0.5 bg-white dark:bg-zinc-800">
-                                /
-                            </span>
+                        {/* Visual Keyboard Shortcut Hint */}
+                        <div className="absolute right-3 hidden lg:flex items-center pointer-events-none">
+                            <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-bold text-gray-400 dark:text-zinc-500 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded shadow-sm">
+                                ⌘K
+                            </kbd>
                         </div>
                     </div>
                 </div>
 
-                {/* --- RIGHT SECTION --- */}
-                <div className="flex items-center gap-2 sm:gap-4">
+                {/* --- RIGHT SECTION: Actions & Profile --- */}
+                <div className="flex items-center gap-1 sm:gap-2">
                     
-                    {/* Search Icon Mobile Only */}
-                    <button className="sm:hidden p-2 rounded-full text-gray-500 hover:bg-gray-100 dark:hover:bg-zinc-800 transition">
-                        <SearchIcon size={20} />
+                    {/* Mobile Search Icon */}
+                    <button className="sm:hidden p-2 rounded-full text-gray-500 hover:bg-gray-100 dark:text-zinc-400 dark:hover:bg-zinc-800 transition-colors">
+                        <Search size={20} strokeWidth={1.5} />
                     </button>
 
-                    {/* Theme Toggle (Round & Minimalist) */}
+                    {/* Theme Toggle */}
                     <button 
                         onClick={() => dispatch(toggleTheme())} 
-                        className="p-2 rounded-full text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-all duration-200"
+                        className="p-2 rounded-full text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100 transition-all duration-200 focus:outline-none"
                     >
                         {theme === "light" ? (
-                            <MoonIcon size={20} className="stroke-[1.5]" />
+                            <Moon size={20} strokeWidth={1.5} className="transition-transform duration-500 hover:-rotate-12" />
                         ) : (
-                            <SunIcon size={20} className="stroke-[1.5] text-amber-400" />
+                            <Sun size={20} strokeWidth={1.5} className="transition-transform duration-500 hover:rotate-90 text-amber-400" />
                         )}
                     </button>
 
-                    {/* Separator */}
-                    <div className="h-6 w-px bg-gray-200 dark:bg-zinc-800 mx-1"></div>
 
-                    {/* User Button */}
-                    <UserButton 
-                        appearance={{
-                            elements: {
-                                avatarBox: "w-9 h-9 border border-gray-200 dark:border-zinc-700"
-                            }
-                        }}
-                    />
+                    {/* Vertical Separator */}
+                    <div className="h-8 w-px bg-gray-200 dark:bg-zinc-800 mx-2"></div>
+
+                    {/* User Profile */}
+                    <div className="flex items-center pl-1">
+                        <UserButton 
+                            afterSignOutUrl="/"
+                            appearance={{
+                                elements: {
+                                    avatarBox: "h-9 w-9 rounded-full ring-2 ring-transparent hover:ring-blue-100 dark:hover:ring-zinc-700 transition-all"
+                                }
+                            }}
+                        />
+                    </div>
                 </div>
             </div>
         </header>

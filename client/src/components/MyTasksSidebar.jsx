@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CheckSquareIcon, ChevronDownIcon, ChevronRightIcon } from 'lucide-react';
+import { CheckSquareIcon, ChevronDownIcon, ChevronRightIcon, CalendarClock } from 'lucide-react'; // Saya tambah CalendarClock untuk empty state
 import { useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
 import { useUser } from '@clerk/clerk-react';
@@ -7,7 +7,7 @@ import { useUser } from '@clerk/clerk-react';
 function MyTasksSidebar() {
     const { user } = useUser();
     const { currentWorkspace } = useSelector((state) => state.workspace);
-    const [showMyTasks, setShowMyTasks] = useState(false);
+    const [showMyTasks, setShowMyTasks] = useState(true); // Default true agar user langsung lihat tugasnya
     const [myTasks, setMyTasks] = useState([]);
 
     const toggleMyTasks = () => setShowMyTasks(prev => !prev);
@@ -15,13 +15,13 @@ function MyTasksSidebar() {
     const getTaskStatusColor = (status) => {
         switch (status) {
             case 'DONE':
-                return 'bg-green-500';
+                return 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.4)]'; // Tambah efek glow
             case 'IN_PROGRESS':
-                return 'bg-yellow-500';
+                return 'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.4)]';
             case 'TODO':
-                return 'bg-gray-500 dark:bg-zinc-500';
+                return 'bg-gray-400 dark:bg-zinc-500';
             default:
-                return 'bg-gray-400 dark:bg-zinc-400';
+                return 'bg-gray-300 dark:bg-zinc-600';
         }
     };
 
@@ -40,50 +40,68 @@ function MyTasksSidebar() {
 
     useEffect(() => {
         fetchUserTasks();
-    }, [currentWorkspace, user]); // Tambahkan user ke dependency array
+    }, [currentWorkspace, user]); 
 
     return (
-        <div className="mt-6 px-3">
-            <div onClick={toggleMyTasks} className="flex items-center justify-between px-3 py-2 rounded-lg cursor-pointer hover:bg-gray-100 dark:hover:bg-zinc-800" >
+        <div className="mt-2">
+            {/* --- HEADER --- */}
+            {/* Menggunakan style yang sama dengan ProjectSidebar */}
+            <button 
+                onClick={toggleMyTasks} 
+                className="w-full flex items-center justify-between px-6 py-2 group mb-1 cursor-pointer"
+            >
                 <div className="flex items-center gap-2">
-                    <CheckSquareIcon className="w-4 h-4 text-gray-500 dark:text-zinc-400" />
-                    <h3 className="text-sm font-medium text-gray-700 dark:text-zinc-300">Tugas Saya</h3>
-                    <span className="bg-gray-200 dark:bg-zinc-700 text-gray-700 dark:text-zinc-300 text-xs px-2 py-0.5 rounded">
-                        {myTasks.length}
-                    </span>
+                    <h3 className="text-[11px] font-bold text-gray-400 dark:text-zinc-500 uppercase tracking-widest transition-colors group-hover:text-gray-600 dark:group-hover:text-zinc-300">
+                        Tugas Saya
+                    </h3>
+                    {/* Badge Counter */}
+                    {myTasks.length > 0 && (
+                        <span className="flex items-center justify-center h-4 min-w-[16px] px-1 text-[10px] font-bold text-blue-600 bg-blue-50 dark:text-blue-400 dark:bg-blue-900/20 rounded-full">
+                            {myTasks.length}
+                        </span>
+                    )}
                 </div>
-                {showMyTasks ? (
-                    <ChevronDownIcon className="w-4 h-4 text-gray-500 dark:text-zinc-400" />
-                ) : (
-                    <ChevronRightIcon className="w-4 h-4 text-gray-500 dark:text-zinc-400" />
-                )}
-            </div>
 
-            {showMyTasks && (
-                <div className="mt-2 pl-2">
-                    <div className="space-y-1">
+                {/* Chevron dengan animasi rotasi */}
+                <ChevronRightIcon 
+                    className={`size-3.5 text-gray-400 dark:text-zinc-600 transition-transform duration-200 ${showMyTasks ? 'rotate-90' : ''}`} 
+                    strokeWidth={1.5}
+                />
+            </button>
+
+            {/* --- TASK LIST --- */}
+            <div className={`transition-all duration-300 overflow-hidden ${showMyTasks ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0'}`}>
+                <div className="px-3">
+                    <div className="space-y-0.5 border-l border-gray-200 dark:border-zinc-800/60 ml-3 pl-3 py-1">
                         {myTasks.length === 0 ? (
-                            <div className="px-3 py-2 text-xs text-gray-500 dark:text-zinc-500 text-center">
-                                Tidak ada yang ditugaskan
+                            <div className="flex flex-col items-center justify-center py-4 px-2 text-center border border-dashed border-gray-200 dark:border-zinc-800 rounded-lg bg-gray-50/50 dark:bg-zinc-900/20">
+                                <CalendarClock className="size-4 text-gray-300 dark:text-zinc-600 mb-1" />
+                                <span className="text-[10px] text-gray-400 dark:text-zinc-500">Tidak ada tugas aktif</span>
                             </div>
                         ) : (
                             myTasks.map((task) => (
-                                /* --- PERBAIKAN DI SINI --- */
-                                /* Gunakan format /dashboard/tasks/ID agar tidak mental */
                                 <Link 
                                     key={task.id} 
                                     to={`/dashboard/tasks/taskDetails?projectId=${task.projectId}&taskId=${task.id}`} 
-                                    className="w-full block rounded-lg transition-all duration-200 text-gray-700 dark:text-zinc-300 hover:bg-gray-100 dark:hover:bg-zinc-800 hover:text-black dark:hover:text-white" 
+                                    className="group block rounded-lg transition-all duration-200 hover:bg-gray-50 dark:hover:bg-zinc-800/50" 
                                 >
-                                    <div className="flex items-center gap-2 px-3 py-2 w-full min-w-0">
-                                        <div className={`w-2 h-2 rounded-full ${getTaskStatusColor(task.status)} flex-shrink-0`} />
+                                    <div className="flex items-start gap-3 px-2 py-2 w-full min-w-0">
+                                        
+                                        {/* Status Indicator Dot */}
+                                        <div className={`mt-1 w-2 h-2 rounded-full flex-shrink-0 transition-all ${getTaskStatusColor(task.status)}`} />
+                                        
                                         <div className="flex-1 min-w-0">
-                                            <p className="text-xs font-medium truncate">
+                                            <p className="text-xs font-medium text-gray-600 dark:text-zinc-400 group-hover:text-blue-600 dark:group-hover:text-blue-400 truncate transition-colors">
                                                 {task.title}
                                             </p>
-                                            <p className="text-xs text-gray-500 dark:text-zinc-500 lowercase">
-                                                {task.status.replace('_', ' ')}
-                                            </p>
+                                            <div className="flex items-center gap-1.5 mt-0.5">
+                                                <p className="text-[10px] text-gray-400 dark:text-zinc-600 uppercase tracking-wide">
+                                                    {task.status.replace('_', ' ')}
+                                                </p>
+                                                {/* Optional: Project Name Hint if needed */}
+                                                {/* <span className="text-[9px] text-gray-300">•</span>
+                                                <span className="text-[9px] text-gray-400 truncate max-w-[60px]">Project Name</span> */}
+                                            </div>
                                         </div>
                                     </div>
                                 </Link>
@@ -91,7 +109,7 @@ function MyTasksSidebar() {
                         )}
                     </div>
                 </div>
-            )}
+            </div>
         </div>
     );
 }

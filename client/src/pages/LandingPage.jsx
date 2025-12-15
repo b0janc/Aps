@@ -3,8 +3,7 @@ import { Link, Navigate } from 'react-router-dom';
 import { useUser } from '@clerk/clerk-react';
 import { motion, useScroll, useTransform, AnimatePresence } from 'framer-motion';
 import { 
-  CheckCircle, ArrowRight, Layout, Users, Zap, 
-  BarChart3, Calendar, Shield, Menu, X 
+  CheckCircle, ArrowRight, Layout, Users, BarChart3, Menu, X 
 } from 'lucide-react';
 
 // --- ANIMATION VARIANTS ---
@@ -61,7 +60,7 @@ const Typewriter = ({ words, delay = 150, deleteDelay = 80 }) => {
 const LandingPage = () => {
   const { isSignedIn, isLoaded } = useUser();
   const [scrolled, setScrolled] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false); // State untuk Menu Mobile
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { scrollYProgress } = useScroll();
   const y = useTransform(scrollYProgress, [0, 1], [0, -50]);
 
@@ -87,6 +86,8 @@ const LandingPage = () => {
         scrolled || mobileMenuOpen ? 'bg-white/90 backdrop-blur-md shadow-sm border-b border-slate-100 py-3 md:py-4' : 'bg-transparent py-4 md:py-6'
       }`}>
         <div className="max-w-7xl mx-auto px-6 flex justify-between items-center">
+          
+          {/* Logo */}
           <motion.div 
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
@@ -97,15 +98,6 @@ const LandingPage = () => {
             </div>
             <span className="text-2xl font-bold tracking-tight text-slate-900">OnTask.</span>
           </motion.div>
-
-          {/* Desktop Menu */}
-          <div className="hidden md:flex items-center gap-8">
-            {['Fitur', 'Solusi', 'Harga', 'Testimoni'].map((item, i) => (
-              <a key={i} href="#" className="text-sm font-medium text-slate-600 hover:text-blue-600 transition-colors">
-                {item}
-              </a>
-            ))}
-          </div>
 
           {/* Desktop Actions */}
           <motion.div 
@@ -145,12 +137,6 @@ const LandingPage = () => {
               className="md:hidden bg-white border-b border-slate-100 overflow-hidden"
             >
               <div className="px-6 py-6 flex flex-col gap-4">
-                {['Fitur', 'Solusi', 'Harga', 'Testimoni'].map((item, i) => (
-                  <a key={i} href="#" className="text-base font-medium text-slate-600 hover:text-blue-600">
-                    {item}
-                  </a>
-                ))}
-                <div className="h-px bg-slate-100 my-2"></div>
                 <Link to="/sign-in" className="text-base font-medium text-slate-600 hover:text-slate-900">
                   Masuk
                 </Link>
@@ -167,7 +153,7 @@ const LandingPage = () => {
       </nav>
 
       {/* --- HERO SECTION --- */}
-      <section className="relative pt-28 pb-16 lg:pt-48 lg:pb-32 px-6 max-w-7xl mx-auto overflow-hidden">
+      <section className="relative pt-32 pb-16 lg:pt-48 lg:pb-20 px-6 max-w-7xl mx-auto overflow-hidden">
         <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-24">
           
           {/* Hero Content */}
@@ -193,7 +179,7 @@ const LandingPage = () => {
             </motion.h1>
             
             <motion.p variants={fadeInUp} className="text-base md:text-lg text-slate-500 mb-8 md:mb-10 leading-relaxed max-w-lg mx-auto lg:mx-0 font-medium">
-              Satu platform untuk semua tim Anda. Rencanakan sprint, lacak progres, dan rayakan kemenangan bersama OnTask.
+              Satu platform untuk semua tim Anda. Rencanakan sprint, lacak progres, dan selesaikan tugas tepat waktu bersama OnTask.
             </motion.p>
             
             <motion.div variants={fadeInUp} className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start w-full sm:w-auto">
@@ -201,19 +187,6 @@ const LandingPage = () => {
                 Mulai Sekarang 
                 <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
               </Link>
-              <button className="px-8 py-4 bg-white text-slate-700 border border-slate-200 rounded-xl md:rounded-2xl font-bold text-base md:text-lg hover:bg-slate-50 transition-all hover:border-slate-300 flex items-center justify-center gap-2">
-                Demo
-              </button>
-            </motion.div>
-
-            {/* Trusted By */}
-            <motion.div variants={fadeInUp} className="mt-12 pt-8 border-t border-slate-100 hidden sm:block">
-              <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-4">Dipercaya oleh tim inovatif</p>
-              <div className="flex gap-6 justify-center lg:justify-start opacity-50 grayscale hover:grayscale-0 transition-all duration-500">
-                {[1, 2, 3, 4].map((_, i) => (
-                  <div key={i} className="h-6 md:h-8 w-20 md:w-24 bg-slate-200 rounded animate-pulse"></div>
-                ))}
-              </div>
             </motion.div>
           </motion.div>
 
@@ -252,11 +225,6 @@ const LandingPage = () => {
                       <div className="h-5 md:h-6 w-24 md:w-32 bg-slate-800 rounded-md mb-2"></div>
                       <div className="h-2.5 md:h-3 w-16 md:w-20 bg-slate-300 rounded-md"></div>
                     </div>
-                    <div className="flex -space-x-2">
-                      {[1, 2, 3].map(i => (
-                        <div key={i} className="w-6 h-6 md:w-8 md:h-8 rounded-full bg-slate-200 border-2 border-white ring-1 ring-slate-100"></div>
-                      ))}
-                    </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-3 md:gap-4">
@@ -271,18 +239,6 @@ const LandingPage = () => {
                          <div className="h-3 w-8 bg-orange-100 text-orange-600 rounded text-[8px] flex items-center px-1 mb-2 font-bold">HIGH</div>
                          <div className="h-2 w-3/4 bg-slate-200 rounded mb-2"></div>
                          <div className="h-2 w-1/2 bg-slate-100 rounded"></div>
-                      </motion.div>
-                      <motion.div 
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.7 }}
-                        className="p-2 md:p-3 bg-white rounded-lg md:rounded-xl shadow-sm border border-slate-100"
-                      >
-                         <div className="h-2 w-full bg-slate-200 rounded mb-2"></div>
-                         <div className="flex justify-between mt-2">
-                            <div className="w-4 h-4 rounded-full bg-slate-200"></div>
-                            <div className="w-10 md:w-12 h-2 bg-slate-100 rounded"></div>
-                         </div>
                       </motion.div>
                     </div>
 
@@ -305,8 +261,8 @@ const LandingPage = () => {
                 </div>
               </div>
 
+              {/* --- BAGIAN INI DIKEMBALIKAN --- */}
               {/* Floating Notification */}
-              {/* Responsive: Hidden on very small screens, shown on tablet/desktop */}
               <motion.div 
                 className="absolute -right-4 md:-right-8 top-12 md:top-20 bg-white p-3 md:p-4 rounded-xl md:rounded-2xl shadow-xl border border-slate-100 hidden sm:block z-20 max-w-[180px] md:max-w-none"
                 initial={{ x: 50, opacity: 0, y: 0 }}
@@ -331,89 +287,48 @@ const LandingPage = () => {
                   </div>
                 </div>
               </motion.div>
+              {/* --- AKHIR BAGIAN YANG DIKEMBALIKAN --- */}
 
             </div>
           </motion.div>
         </div>
       </section>
 
-      {/* --- STATS SECTION --- */}
-      <section className="py-10 border-y border-slate-100 bg-slate-50/50">
-        <div className="max-w-7xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
-          {[
-            { label: 'Pengguna Aktif', value: '12K+' },
-            { label: 'Tugas Selesai', value: '1M+' },
-            { label: 'Negara', value: '15+' },
-            { label: 'Rating App', value: '4.9' },
-          ].map((stat, idx) => (
-            <div key={idx}>
-              <h4 className="text-2xl md:text-4xl font-extrabold text-slate-900 mb-1">{stat.value}</h4>
-              <p className="text-xs md:text-sm font-medium text-slate-500 uppercase tracking-wide">{stat.label}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
       {/* --- FEATURES SECTION --- */}
       <section className="py-16 md:py-24 relative overflow-hidden">
-        <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-white to-slate-50 -z-10"></div>
         <div className="max-w-7xl mx-auto px-6">
           <motion.div 
-            className="text-center mb-12 md:mb-20"
+            className="text-center mb-12 md:mb-16"
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.5 }}
           >
             <h2 className="text-blue-600 font-bold tracking-wide uppercase text-xs md:text-sm mb-3">Kenapa OnTask?</h2>
-            <h3 className="text-3xl md:text-5xl font-bold text-slate-900 mb-4 md:mb-6">Fitur Superpower untuk Tim Anda.</h3>
-            <p className="text-slate-600 max-w-2xl mx-auto text-base md:text-lg">
-              Kami menyederhanakan alur kerja yang kompleks menjadi pengalaman yang menyenangkan dan efisien.
-            </p>
+            <h3 className="text-3xl md:text-4xl font-bold text-slate-900 mb-4">Fitur Esensial untuk Tim Anda.</h3>
           </motion.div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
             <FeatureCard 
               icon={<Layout className="text-white" size={24} />}
               color="bg-blue-600"
-              title="Papan Kanban Intuitif"
-              desc="Visualisasikan setiap langkah proyek. Drag, drop, dan selesaikan tugas dengan kepuasan maksimal."
+              title="Manajemen Proyek"
+              desc="Visualisasikan setiap langkah. Atur, lacak, dan selesaikan tugas dengan papan Kanban yang intuitif."
               delay={0.1}
-            />
-            <FeatureCard 
-              icon={<Zap className="text-white" size={24} />}
-              color="bg-amber-500"
-              title="Automasi Workflow"
-              desc="Biarkan robot yang bekerja. Set pengingat, assignment otomatis, dan deadline tanpa input manual."
-              delay={0.2}
             />
             <FeatureCard 
               icon={<Users className="text-white" size={24} />}
               color="bg-violet-600"
-              title="Kolaborasi Real-time"
-              desc="Komentar, mention, dan berbagi file secara instan. Terasa seperti duduk di ruangan yang sama."
-              delay={0.3}
+              title="Kolaborasi Tim"
+              desc="Bekerja bersama dalam satu tempat. Komentar, mention, dan berbagi update secara real-time."
+              delay={0.2}
             />
             <FeatureCard 
               icon={<BarChart3 className="text-white" size={24} />}
               color="bg-emerald-500"
-              title="Analitik Mendalam"
-              desc="Data yang berbicara. Pantau performa tim dan kecepatan penyelesaian proyek dengan grafik indah."
-              delay={0.4}
-            />
-            <FeatureCard 
-              icon={<Shield className="text-white" size={24} />}
-              color="bg-rose-500"
-              title="Keamanan Enterprise"
-              desc="Data Anda adalah prioritas kami. Enkripsi tingkat bank dan kontrol akses yang ketat."
-              delay={0.5}
-            />
-            <FeatureCard 
-              icon={<Calendar className="text-white" size={24} />}
-              color="bg-indigo-500"
-              title="Timeline View"
-              desc="Lihat gambaran besar. Rencanakan roadmap jangka panjang dengan tampilan timeline yang jelas."
-              delay={0.6}
+              title="Monitoring Progress"
+              desc="Pantau performa tim dan kecepatan penyelesaian proyek dengan analitik yang jelas."
+              delay={0.3}
             />
           </div>
         </div>
@@ -421,12 +336,12 @@ const LandingPage = () => {
 
       {/* --- CTA SECTION --- */}
       <section className="py-12 md:py-20 px-4 md:px-6">
-        <div className="max-w-6xl mx-auto">
-          <div className="bg-slate-900 rounded-[2rem] md:rounded-[2.5rem] p-8 md:p-24 text-center relative overflow-hidden shadow-2xl shadow-slate-900/30">
+        <div className="max-w-5xl mx-auto">
+          <div className="bg-slate-900 rounded-[2rem] p-8 md:p-16 text-center relative overflow-hidden shadow-2xl">
             {/* Background Effects */}
             <div className="absolute top-0 left-0 w-full h-full bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-10 mix-blend-overlay"></div>
-            <div className="absolute -top-24 -right-24 w-64 h-64 md:w-96 md:h-96 bg-blue-500 rounded-full blur-[100px] opacity-30 animate-pulse"></div>
-            <div className="absolute -bottom-24 -left-24 w-64 h-64 md:w-96 md:h-96 bg-violet-500 rounded-full blur-[100px] opacity-30 animate-pulse"></div>
+            <div className="absolute -top-24 -right-24 w-64 h-64 bg-blue-500 rounded-full blur-[100px] opacity-20"></div>
+            <div className="absolute -bottom-24 -left-24 w-64 h-64 bg-violet-500 rounded-full blur-[100px] opacity-20"></div>
             
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
@@ -435,70 +350,30 @@ const LandingPage = () => {
               transition={{ duration: 0.5 }}
               className="relative z-10"
             >
-              <h2 className="text-3xl md:text-6xl font-extrabold text-white mb-6 md:mb-8 tracking-tight">
-                Siap mengubah cara <br/> tim Anda bekerja?
+              <h2 className="text-3xl md:text-5xl font-extrabold text-white mb-6 tracking-tight">
+                Siap untuk bekerja lebih cerdas?
               </h2>
-              <p className="text-slate-300 mb-8 md:mb-10 text-lg md:text-xl max-w-2xl mx-auto">
-                Bergabunglah dengan ribuan tim produktif lainnya. Coba gratis selama 14 hari, tanpa kartu kredit.
+              <p className="text-slate-300 mb-8 text-lg max-w-xl mx-auto">
+                Bergabunglah sekarang dan rasakan kemudahan mengelola proyek tim Anda.
               </p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                <Link to="/sign-up" className="px-10 py-4 md:py-5 bg-white text-slate-900 rounded-full font-bold text-base md:text-lg hover:bg-blue-50 transition transform hover:-translate-y-1 shadow-lg">
+                <Link to="/sign-up" className="px-10 py-4 bg-white text-slate-900 rounded-full font-bold text-base hover:bg-blue-50 transition transform hover:-translate-y-1 shadow-lg">
                   Mulai Gratis Sekarang
                 </Link>
-                <button className="px-10 py-4 md:py-5 bg-transparent border border-slate-700 text-white rounded-full font-bold text-base md:text-lg hover:bg-slate-800 transition">
-                  Hubungi Sales
-                </button>
               </div>
-              <p className="mt-8 text-xs md:text-sm text-slate-500">
-                <CheckCircle size={14} className="inline mr-1 text-green-500" /> 
-                Tidak perlu kartu kredit • Batal kapan saja
-              </p>
             </motion.div>
           </div>
         </div>
       </section>
 
       {/* --- FOOTER --- */}
-      <footer className="bg-white pt-12 md:pt-20 pb-10 border-t border-slate-100">
-        <div className="max-w-7xl mx-auto px-6">
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-10 mb-10 md:mb-16">
-            <div className="col-span-2">
-              <div className="flex items-center gap-2 mb-6">
-                <div className="w-8 h-8 bg-slate-900 rounded-lg flex items-center justify-center text-white font-bold text-lg">O</div>
-                <span className="text-2xl font-bold text-slate-900">OnTask.</span>
-              </div>
-              <p className="text-slate-500 mb-6 max-w-xs leading-relaxed text-sm md:text-base">
-                Membangun masa depan manajemen kerja. Kami membantu tim di seluruh dunia mencapai potensi terbaik mereka.
-              </p>
-            </div>
-            
-            {/* Footer Links */}
-            {[
-              { title: "Produk", links: ["Fitur", "Integrasi", "Harga", "Changelog"] },
-              { title: "Perusahaan", links: ["Tentang Kami", "Karir", "Blog", "Kontak"] },
-              { title: "Legal", links: ["Privasi", "Syarat & Ketentuan", "Keamanan"] },
-            ].map((col, idx) => (
-              <div key={idx}>
-                <h4 className="font-bold text-slate-900 mb-4 md:mb-6">{col.title}</h4>
-                <ul className="space-y-3 md:space-y-4">
-                  {col.links.map((link, i) => (
-                    <li key={i}>
-                      <a href="#" className="text-slate-500 hover:text-blue-600 transition text-sm font-medium">{link}</a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+      <footer className="bg-white py-10 border-t border-slate-100">
+        <div className="max-w-7xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-4">
+          <div className="flex items-center gap-2">
+            <div className="w-6 h-6 bg-slate-900 rounded flex items-center justify-center text-white font-bold text-xs">O</div>
+            <span className="text-lg font-bold text-slate-900">OnTask.</span>
           </div>
-          
-          <div className="pt-8 border-t border-slate-100 flex flex-col md:flex-row justify-between items-center gap-4">
-            <p className="text-slate-400 text-sm text-center md:text-left">© 2025 OnTask Inc. All rights reserved.</p>
-            <div className="flex gap-8">
-              <span className="text-slate-400 text-sm flex items-center gap-2">
-                <div className="w-2 h-2 rounded-full bg-green-500"></div> System Normal
-              </span>
-            </div>
-          </div>
+          <p className="text-slate-400 text-sm">© 2025 OnTask Inc. All rights reserved.</p>
         </div>
       </footer>
     </div>
@@ -510,24 +385,18 @@ const LandingPage = () => {
 const FeatureCard = ({ icon, title, desc, delay, color }) => {
   return (
     <motion.div 
-      className="group bg-white p-6 md:p-8 rounded-[1.5rem] md:rounded-[2rem] border border-slate-100 hover:border-blue-100 shadow-sm hover:shadow-2xl hover:shadow-blue-900/5 transition-all duration-300 relative overflow-hidden"
+      className="group bg-white p-6 md:p-8 rounded-[1.5rem] border border-slate-100 hover:border-blue-100 shadow-sm hover:shadow-xl transition-all duration-300 relative overflow-hidden"
       initial={{ opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
       transition={{ duration: 0.5, delay: delay }}
     >
-      <div className={`absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-slate-50 to-transparent rounded-bl-[100px] -z-10 group-hover:scale-110 transition-transform duration-500`}></div>
-      
-      <div className={`${color} w-12 h-12 md:w-14 md:h-14 rounded-2xl flex items-center justify-center mb-6 md:mb-8 shadow-lg shadow-slate-200 group-hover:scale-110 transition-transform duration-300`}>
+      <div className={`${color} w-12 h-12 rounded-xl flex items-center justify-center mb-6 shadow-md`}>
         {icon}
       </div>
       
-      <h3 className="text-lg md:text-xl font-bold text-slate-900 mb-3 md:mb-4 group-hover:text-blue-600 transition-colors">{title}</h3>
+      <h3 className="text-lg md:text-xl font-bold text-slate-900 mb-3">{title}</h3>
       <p className="text-slate-500 leading-relaxed text-sm font-medium">{desc}</p>
-      
-      <div className="mt-6 md:mt-8 flex items-center text-blue-600 font-bold text-sm opacity-0 group-hover:opacity-100 transform translate-y-2 group-hover:translate-y-0 transition-all duration-300">
-        Pelajari lebih lanjut <ArrowRight size={16} className="ml-2" />
-      </div>
     </motion.div>
   );
 }
