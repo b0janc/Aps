@@ -29,7 +29,7 @@ commentRouter.post(
     '/', 
     protect, 
     // 2. Middleware Multer: 'attachment' adalah nama field di form-data client
-    upload.single('file'), 
+    upload.single('attachment'), 
     addComment 
 );
 
