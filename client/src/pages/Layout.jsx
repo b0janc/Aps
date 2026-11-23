@@ -20,8 +20,9 @@ const Layout = () => {
     const { 
         workspaces, 
         currentWorkspace, 
-        loading: reduxLoading, 
-        status 
+        loading: reduxLoading,
+        status,
+        error
     } = useSelector((state) => state.workspace)
     
     const dispatch = useDispatch()
@@ -71,8 +72,8 @@ const Layout = () => {
     // A. Tunggu Loading Auth
     if (!isLoaded || !isOrgListLoaded) {
         return (
-            <div className='flex items-center justify-center h-screen bg-white dark:bg-zinc-950'>
-                <Loader2Icon className="size-8 text-blue-500 animate-spin" />
+            <div className='flex items-center justify-center h-screen bg-zinc-50 dark:bg-zinc-950'>
+                <Loader2Icon className="size-6 text-zinc-400 animate-spin" />
             </div>
         )
     }
@@ -80,7 +81,7 @@ const Layout = () => {
     // B. Redirect jika belum login
     if (!user) {
         return (
-            <div className='flex justify-center items-center h-screen bg-white dark:bg-zinc-950'>
+            <div className='flex justify-center items-center h-screen bg-zinc-50 dark:bg-zinc-950'>
                 <SignIn />
             </div>
         )
@@ -93,14 +94,14 @@ const Layout = () => {
     // Jika sedang sync atau loading awal dari redux
     if (reduxLoading || (clerkHasOrg && dbIsEmpty && status !== 'failed')) {
         return (
-            <div className='flex flex-col items-center justify-center h-screen bg-white dark:bg-zinc-950 gap-4 p-6 text-center'>
-                <Loader2Icon className="size-10 text-blue-600 animate-spin" />
+            <div className='flex flex-col items-center justify-center h-screen bg-zinc-50 dark:bg-zinc-950 gap-4 p-6 text-center'>
+                <Loader2Icon className="size-6 text-blue-500 animate-spin" />
                 <div>
-                    <h2 className="text-xl font-semibold text-zinc-800 dark:text-zinc-100">
-                        Loading your workspace...
+                    <h2 className="text-xl font-semibold text-zinc-900 dark:text-zinc-100">
+                        Menyiapkan workspace
                     </h2>
-                    <p className="text-zinc-500 dark:text-zinc-400 mt-1">
-                        Syncing data from server.
+                    <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+                        Mengambil project dan tugas dari server.
                     </p>
                 </div>
                 {/* Tombol darurat jika loading macet */}
@@ -109,8 +110,30 @@ const Layout = () => {
                     className="mt-6 text-sm text-zinc-400 hover:text-zinc-600 underline flex items-center gap-2"
                 >
                     <RefreshCcw className="size-3" />
-                    Stuck? Reload Page
+                    Lebih dari 10 detik? Muat ulang
                 </button>
+            </div>
+        )
+    }
+
+    // C2. Server tidak bisa dihubungi / error saat memuat
+    if (status === 'failed' && workspaces.length === 0) {
+        return (
+            <div className='min-h-screen flex items-center justify-center bg-zinc-50 dark:bg-zinc-950 p-6'>
+                <div className="max-w-md">
+                    <p className="eyebrow mb-3">Gagal memuat</p>
+                    <h2 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-100 mb-2">Workspace tidak bisa diambil dari server.</h2>
+                    <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-1">
+                        Biasanya karena server sedang mati atau koneksi internet terputus.
+                    </p>
+                    {error && <p className="font-mono text-xs text-red-600 dark:text-red-400 mb-6 break-words">{String(error)}</p>}
+                    <button
+                        onClick={() => dispatch(fetchWorkspaces({ getToken }))}
+                        className="mt-4 inline-flex items-center gap-2 h-9 px-4 rounded-full bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 text-sm font-medium hover:bg-blue-500 hover:text-white"
+                    >
+                        <RefreshCcw className="size-3.5" /> Coba lagi
+                    </button>
+                </div>
             </div>
         )
     }
@@ -118,7 +141,7 @@ const Layout = () => {
     // D. Jika Benar-benar User Baru (Tidak punya organisasi)
     if (workspaces.length === 0 && status === 'succeeded') {
         return (
-            <div className='min-h-screen flex flex-col justify-center items-center bg-gray-50 dark:bg-zinc-900 p-4'>
+            <div className='min-h-screen flex flex-col justify-center items-center bg-zinc-100 dark:bg-zinc-900 p-4'>
                 <CreateOrganization afterCreateOrganizationUrl="/" />
             </div>
         )
@@ -126,11 +149,11 @@ const Layout = () => {
 
     // E. Render Dashboard Utama
     return (
-        <div className="flex h-screen bg-white dark:bg-zinc-950 text-gray-900 dark:text-slate-100 overflow-hidden">
+        <div className="flex h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 overflow-hidden">
             <Sidebar isSidebarOpen={isSidebarOpen} setIsSidebarOpen={setIsSidebarOpen} />
             <div className="flex-1 flex flex-col h-full relative">
                 <Navbar isSidebarOpen={isSidebarOpen} setIsSidebarOpen={setIsSidebarOpen} />
-                <main className="flex-1 p-6 xl:p-10 overflow-y-auto">
+                <main className="flex-1 px-5 py-8 sm:px-8 xl:px-12 xl:py-10 overflow-y-auto">
                     <Outlet />
                 </main>
             </div>

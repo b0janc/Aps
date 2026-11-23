@@ -1,93 +1,66 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, Clock, AlertTriangle, User } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { useUser } from "@clerk/clerk-react";
 
 export default function TasksSummary() {
-
     const { currentWorkspace } = useSelector((state) => state.workspace);
-    const {user} =  useUser();
+    const { user } = useUser();
     const [tasks, setTasks] = useState([]);
 
-    // Get all tasks for all projects in current workspace
     useEffect(() => {
         if (currentWorkspace) {
             setTasks(currentWorkspace.projects.flatMap((project) => project.tasks));
         }
     }, [currentWorkspace]);
 
-    const myTasks = tasks.filter(i => i.assigneeId === user.id);
-    const overdueTasks = tasks.filter(t => t.due_date && new Date(t.due_date) < new Date() && t.status !== 'DONE');
-    const inProgressIssues = tasks.filter(i => i.status === 'IN_PROGRESS');
+    const myTasks = tasks.filter((t) => t.assigneeId === user?.id && t.status !== "DONE");
+    const overdueTasks = tasks.filter((t) => t.due_date && new Date(t.due_date) < new Date() && t.status !== "DONE");
+    const inProgress = tasks.filter((t) => t.status === "IN_PROGRESS");
 
-    const summaryCards = [
-        {
-            title: "Tugas Saya",
-            count: myTasks.length,
-            icon: User,
-            color: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-400",
-            items: myTasks.slice(0, 3)
-        },
-        {
-            title: "Terlambat",
-            count: overdueTasks.length,
-            icon: AlertTriangle,
-            color: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-400",
-            items: overdueTasks.slice(0, 3)
-        },
-        {
-            title: "Sedang Berlangsung",
-            count: inProgressIssues.length,
-            icon: Clock,
-            color: "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-400",
-            items: inProgressIssues.slice(0, 3)
-        }
+    const groups = [
+        { title: "Terlambat", items: overdueTasks, empty: "Tidak ada yang lewat tenggat.", tone: "text-red-600 dark:text-red-400" },
+        { title: "Untuk kamu", items: myTasks, empty: "Tidak ada tugas terbuka atas namamu.", tone: "text-zinc-900 dark:text-zinc-100" },
+        { title: "Sedang dikerjakan", items: inProgress, empty: "Belum ada yang dimulai.", tone: "text-zinc-900 dark:text-zinc-100" },
     ];
 
     return (
-        <div className="space-y-6">
-            {summaryCards.map((card) => (
-                <div key={card.title} className="bg-white dark:bg-zinc-950 dark:bg-gradient-to-br dark:from-zinc-800/70 dark:to-zinc-900/50 border border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 transition-all duration-200 rounded-lg overflow-hidden">
-                    <div className="border-b border-zinc-200 dark:border-zinc-800 p-4 pb-3">
-                        <div className="flex items-center gap-3">
-                            <div className="p-2 bg-zinc-50 dark:bg-zinc-800 rounded-lg">
-                                <card.icon className="w-4 h-4 text-gray-500 dark:text-zinc-400" />
-                            </div>
-                            <div className="flex items-center justify-between flex-1">
-                                <h3 className="text-sm font-medium text-gray-800 dark:text-white">{card.title}</h3>
-                                <span className={`inline-block mt-1 px-2 py-1 rounded text-xs font-semibold ${card.color}`}>
-                                    {card.count}
-                                </span>
-                            </div>
-                        </div>
+        <section className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg overflow-hidden">
+            <div className="px-5 h-12 border-b border-zinc-200 dark:border-zinc-800 flex items-center">
+                <h2 className="text-[15px] font-semibold text-zinc-900 dark:text-zinc-100">Perlu dilihat</h2>
+            </div>
+
+            {groups.map((group) => (
+                <div key={group.title} className="px-5 py-4 border-b last:border-b-0 border-zinc-200 dark:border-zinc-800">
+                    <div className="flex items-baseline justify-between mb-2">
+                        <h3 className="eyebrow">{group.title}</h3>
+                        <span className={`num text-sm font-medium ${group.items.length ? group.tone : "text-zinc-400"}`}>
+                            {group.items.length}
+                        </span>
                     </div>
-                    <div className="p-4">
-                        {card.items.length === 0 ? (
-                            <p className="text-sm text-gray-500 dark:text-zinc-400 text-center py-4">
-                                No {card.title.toLowerCase()}
-                            </p>
-                        ) : (
-                            <div className="space-y-3">
-                                {card.items.map((issue) => (
-                                    <div key={issue.id} className="p-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer">
-                                        <h4 className="text-sm font-medium text-gray-800 dark:text-white truncate">
-                                            {issue.title}
-                                        </h4>
-                                        <p className="text-xs text-gray-600 dark:text-zinc-400 capitalize mt-1">
-                                            {issue.type} • {issue.priority} priority
-                                        </p>
-                                    </div>
-                                ))}
-                                {card.count > 3 && (
-                                    <button className="flex items-center justify-center w-full text-sm text-gray-500 dark:text-zinc-400 hover:text-gray-800 dark:hover:text-white mt-2">
-                                        View {card.count - 3} more <ArrowRight className="w-3 h-3 ml-2" />
-                                    </button>
-                                )}
-                            </div>
-                        )}
-                    </div>
+
+                    {group.items.length === 0 ? (
+                        <p className="text-xs text-zinc-400 dark:text-zinc-500 py-1">{group.empty}</p>
+                    ) : (
+                        <ul className="space-y-0.5 -mx-2">
+                            {group.items.slice(0, 3).map((task) => (
+                                <li key={task.id}>
+                                    <Link
+                                        to={`/dashboard/tasks/taskDetails?projectId=${task.projectId}&taskId=${task.id}`}
+                                        className="flex items-baseline justify-between gap-3 px-2 py-1.5 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                                    >
+                                        <span className="text-sm text-zinc-800 dark:text-zinc-200 truncate">{task.title}</span>
+                                        <span className="font-mono text-[10px] uppercase text-zinc-400 shrink-0">{task.priority}</span>
+                                    </Link>
+                                </li>
+                            ))}
+                            {group.items.length > 3 && (
+                                <li className="px-2 pt-1 text-xs text-zinc-500">+{group.items.length - 3} lainnya</li>
+                            )}
+                        </ul>
+                    )}
                 </div>
             ))}
-        </div>
+        </section>
     );
 }

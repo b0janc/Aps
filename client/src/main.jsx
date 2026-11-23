@@ -22,6 +22,26 @@ createRoot(document.getElementById('root')).render(
      <ClerkProvider 
         publishableKey={PUBLISHABLE_KEY}
         localization={idID}
+        signInUrl="/sign-in"
+        signUpUrl="/sign-up"
+        afterSignOutUrl="/"
+        appearance={{
+            variables: {
+                colorPrimary: '#1E1D1A',
+                colorDanger: '#C2334A',
+                colorSuccess: '#557F4F',
+                colorText: '#1E1D1A',
+                colorTextSecondary: '#7D786D',
+                colorBackground: '#FFFFFF',
+                colorInputBackground: '#FAF9F6',
+                fontFamily: "'Instrument Sans', ui-sans-serif, system-ui, sans-serif",
+                borderRadius: '0.375rem',
+            },
+            elements: {
+                card: { boxShadow: 'none', border: '1px solid #E6E3DC' },
+                headerTitle: { fontFamily: "'Bricolage Grotesque', sans-serif", letterSpacing: '-0.02em' },
+            },
+        }}
      >
         <Provider store={store}>
             <App />

@@ -16,7 +16,7 @@ export const fetchWorkspaces = createAsyncThunk(
         headers: { Authorization: `Bearer ${token}` }
       });
       // Kembalikan data (Array)
-      return data.workspaces || data || []; 
+      return data.workspaces || data || [];
     } catch (error) {
       return rejectWithValue(error?.response?.data?.message || error.message);
     }
@@ -31,12 +31,37 @@ export const fetchWorkspaceMembers = createAsyncThunk(
       const { data } = await api.get(`/api/workspaces/${workspaceId}/members`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      return { workspaceId, members: data.members || [] }; 
+      return { workspaceId, members: data.members || [] };
     } catch (error) {
       return rejectWithValue(error.message);
     }
   }
 );
+
+// ------------------------------------------------------------------
+// HELPERS — keep `workspaces[i]` and `currentWorkspace` pointing at the same data.
+// ------------------------------------------------------------------
+
+const withCurrent = (state, fn) => {
+  const ws = state.workspaces.find((w) => w.id === state.currentWorkspace?.id);
+  if (!ws) return;
+  fn(ws);
+  state.currentWorkspace = ws;
+};
+
+const withProject = (state, projectId, fn) => {
+  withCurrent(state, (ws) => {
+    const project = ws.projects?.find((p) => p.id === projectId);
+    if (project) fn(project, ws);
+  });
+};
+
+const computeProgress = (tasks = []) =>
+  tasks.length === 0 ? 0 : Math.round((tasks.filter((t) => t.status === "DONE").length / tasks.length) * 100);
+
+// Reducers accept either a bare task or { task, progress } straight from the API.
+const normalizeTaskPayload = (payload) =>
+  payload?.task ? { task: payload.task, progress: payload.progress } : { task: payload, progress: undefined };
 
 // ------------------------------------------------------------------
 // 2. INITIAL STATE
@@ -61,12 +86,15 @@ const workspaceSlice = createSlice({
     setWorkspaces: (state, action) => {
       state.workspaces = Array.isArray(action.payload) ? action.payload : [];
     },
+    // Accepts an id or an object with an id (WorkspaceDropdown passes the Clerk org shape).
     setCurrentWorkspace: (state, action) => {
-      const workspaceId = action.payload;
-      localStorage.setItem("currentWorkspaceId", workspaceId);
-      
+      const workspaceId = typeof action.payload === "string" ? action.payload : action.payload?.id;
+      if (!workspaceId) return;
       const found = state.workspaces.find((w) => w.id === workspaceId);
-      if (found) state.currentWorkspace = found;
+      if (found) {
+        state.currentWorkspace = found;
+        localStorage.setItem("currentWorkspaceId", workspaceId);
+      }
     },
     addWorkspace: (state, action) => {
       state.workspaces.push(action.payload);
@@ -76,49 +104,58 @@ const workspaceSlice = createSlice({
       }
     },
     addProject: (state, action) => {
-      const workspace = state.workspaces.find(w => w.id === state.currentWorkspace?.id);
-      if (workspace) {
-        if (!Array.isArray(workspace.projects)) workspace.projects = [];
-        workspace.projects.push(action.payload);
-        state.currentWorkspace = workspace; 
-      }
+      withCurrent(state, (ws) => {
+        if (!Array.isArray(ws.projects)) ws.projects = [];
+        ws.projects.unshift({ tasks: [], members: [], ...action.payload });
+      });
+    },
+    updateProject: (state, action) => {
+      const updated = action.payload;
+      withProject(state, updated.id, (project, ws) => {
+        const idx = ws.projects.indexOf(project);
+        ws.projects[idx] = { ...project, ...updated };
+      });
+    },
+    removeProject: (state, action) => {
+      const projectId = action.payload;
+      withCurrent(state, (ws) => {
+        ws.projects = ws.projects.filter((p) => p.id !== projectId);
+      });
+    },
+    addProjectMember: (state, action) => {
+      const { projectId, member } = action.payload;
+      withProject(state, projectId, (project) => {
+        if (!project.members.some((m) => m.userId === member.userId)) project.members.push(member);
+      });
+    },
+    removeProjectMember: (state, action) => {
+      const { projectId, userId } = action.payload;
+      withProject(state, projectId, (project) => {
+        project.members = project.members.filter((m) => m.userId !== userId);
+      });
     },
     addTask: (state, action) => {
-      const newTask = action.payload;
-      const workspace = state.workspaces.find(w => w.id === state.currentWorkspace?.id);
-      if (workspace) {
-        const project = workspace.projects.find(p => p.id === newTask.projectId);
-        if (project) {
-           if (!Array.isArray(project.tasks)) project.tasks = [];
-           project.tasks.push(newTask);
-           state.currentWorkspace = workspace;
-        }
-      }
+      const { task, progress } = normalizeTaskPayload(action.payload);
+      withProject(state, task.projectId, (project) => {
+        if (!Array.isArray(project.tasks)) project.tasks = [];
+        project.tasks.unshift(task);
+        project.progress = progress ?? computeProgress(project.tasks);
+      });
     },
     updateTask: (state, action) => {
-        const updatedTask = action.payload;
-        const workspace = state.workspaces.find(w => w.id === state.currentWorkspace?.id);
-        if (workspace) {
-            const project = workspace.projects.find((p) => p.id === updatedTask.projectId);
-            if (project) {
-                const index = project.tasks.findIndex((t) => t.id === updatedTask.id);
-                if (index !== -1) {
-                    project.tasks[index] = updatedTask;
-                    state.currentWorkspace = workspace;
-                }
-            }
-        }
+      const { task, progress } = normalizeTaskPayload(action.payload);
+      withProject(state, task.projectId, (project) => {
+        const index = project.tasks.findIndex((t) => t.id === task.id);
+        if (index !== -1) project.tasks[index] = { ...project.tasks[index], ...task };
+        project.progress = progress ?? computeProgress(project.tasks);
+      });
     },
     deleteTask: (state, action) => {
-        const { projectId, taskIds } = action.payload;
-        const workspace = state.workspaces.find(w => w.id === state.currentWorkspace?.id);
-        if (workspace) {
-            const project = workspace.projects.find((p) => p.id === projectId);
-            if (project) {
-                project.tasks = project.tasks.filter((t) => !taskIds.includes(t.id));
-                state.currentWorkspace = workspace;
-            }
-        }
+      const { projectId, taskIds, progress } = action.payload;
+      withProject(state, projectId, (project) => {
+        project.tasks = project.tasks.filter((t) => !taskIds.includes(t.id));
+        project.progress = progress ?? computeProgress(project.tasks);
+      });
     },
     resetWorkspace: (state) => {
         state.workspaces = [];
@@ -127,21 +164,25 @@ const workspaceSlice = createSlice({
         localStorage.removeItem("currentWorkspaceId");
     }
   },
-  
+
   // EXTRA REDUCERS (Tempat Thunk digunakan)
   extraReducers: (builder) => {
     // Di sini 'fetchWorkspaces' dipanggil. Jika fetchWorkspaces didefinisikan di bawah, ini akan ERROR.
     builder.addCase(fetchWorkspaces.pending, (state) => {
-      state.loading = true;
-      state.status = 'loading';
+      // Only the very first load shows the full-screen loader; refetches stay silent.
+      if (state.workspaces.length === 0) {
+        state.loading = true;
+        state.status = 'loading';
+      }
     });
 
     builder.addCase(fetchWorkspaces.fulfilled, (state, action) => {
       let data = action.payload;
       if (!Array.isArray(data)) data = data.workspaces || data.data || [];
-      
+
       state.workspaces = data;
       state.loading = false;
+      state.error = null;
       state.status = 'succeeded';
 
       // Auto-Select Workspace Logic
@@ -161,8 +202,9 @@ const workspaceSlice = createSlice({
 
     builder.addCase(fetchWorkspaces.rejected, (state, action) => {
       state.loading = false;
-      state.status = 'failed';
-      state.workspaces = []; 
+      state.error = action.payload || 'Gagal memuat workspace';
+      // Keep whatever we already had if a background refetch fails.
+      if (state.workspaces.length === 0) state.status = 'failed';
     });
 
     builder.addCase(fetchWorkspaceMembers.fulfilled, (state, action) => {
@@ -176,9 +218,10 @@ const workspaceSlice = createSlice({
   }
 });
 
-export const { 
-  setWorkspaces, setCurrentWorkspace, addWorkspace, 
-  addProject, addTask, updateTask, deleteTask, resetWorkspace 
+export const {
+  setWorkspaces, setCurrentWorkspace, addWorkspace,
+  addProject, updateProject, removeProject, addProjectMember, removeProjectMember,
+  addTask, updateTask, deleteTask, resetWorkspace
 } = workspaceSlice.actions;
 
 export default workspaceSlice.reducer;

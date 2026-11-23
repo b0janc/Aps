@@ -9,7 +9,7 @@ import { addProject } from "../features/workspaceSlice";
 const CreateProjectDialog = ({ isDialogOpen, setIsDialogOpen }) => {
   const { getToken } = useAuth();
   const dispatch = useDispatch();
-  
+
   const { currentWorkspace } = useSelector((state) => state.workspace);
   const [formData, setFormData] = useState({
     name: "",
@@ -24,13 +24,15 @@ const CreateProjectDialog = ({ isDialogOpen, setIsDialogOpen }) => {
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-  console.log("CEK ACTION:", addProject);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
       if (!formData.team_lead) {
         return toast.error("Silakan pilih pemimpin tim");
+      }
+      if (formData.start_date && formData.end_date && formData.end_date < formData.start_date) {
+        return toast.error("Tanggal selesai tidak boleh sebelum tanggal mulai");
       }
       setIsSubmitting(true);
       const { data } = await api.post(
@@ -39,6 +41,11 @@ const CreateProjectDialog = ({ isDialogOpen, setIsDialogOpen }) => {
         { headers: { Authorization: `Bearer ${await getToken()}` } }
       );
       dispatch(addProject(data.project));
+      toast.success(data.message || "Project dibuat");
+      setFormData({
+        name: "", description: "", status: "PLANNING", priority: "MEDIUM",
+        start_date: "", end_date: "", team_members: [], team_lead: "", progress: 0,
+      });
       setIsDialogOpen(false);
     } catch (error) {
       toast.error(error?.response?.data?.message || error.message);
@@ -57,10 +64,10 @@ const CreateProjectDialog = ({ isDialogOpen, setIsDialogOpen }) => {
   if (!isDialogOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm transition-all duration-300">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 transition-colors duration-150">
       {/* Container Utama dengan Max Height agar responsive di layar kecil */}
       <div className="bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-2xl w-full max-w-xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-        
+
         {/* --- HEADER --- */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-100 dark:border-zinc-800">
           <div>
@@ -85,7 +92,7 @@ const CreateProjectDialog = ({ isDialogOpen, setIsDialogOpen }) => {
         {/* --- SCROLLABLE FORM BODY --- */}
         <div className="flex-1 overflow-y-auto p-6 custom-scrollbar">
           <form id="create-project-form" onSubmit={handleSubmit} className="space-y-5">
-            
+
             {/* Project Name */}
             <div>
               <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Project Name <span className="text-red-500">*</span></label>
@@ -94,7 +101,7 @@ const CreateProjectDialog = ({ isDialogOpen, setIsDialogOpen }) => {
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                 placeholder="e.g. Website Redesign Q1"
-                className="w-full px-4 py-2.5 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-white placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                className="w-full px-4 py-2.5 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-white placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors duration-150"
                 required
               />
             </div>
@@ -106,7 +113,7 @@ const CreateProjectDialog = ({ isDialogOpen, setIsDialogOpen }) => {
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                 placeholder="Jelaskan secara singkat tujuan proyek..."
-                className="w-full px-4 py-2.5 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-white placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all min-h-[100px] resize-none"
+                className="w-full px-4 py-2.5 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-white placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors duration-150 min-h-[100px] resize-none"
               />
             </div>
 
@@ -139,7 +146,7 @@ const CreateProjectDialog = ({ isDialogOpen, setIsDialogOpen }) => {
                 >
                   <option value="LOW">Rendah</option>
                   <option value="MEDIUM">Sedang</option>
-                  <option value="HIGH">Tinggi</option>  
+                  <option value="HIGH">Tinggi</option>
                 </select>
               </div>
             </div>
@@ -203,7 +210,7 @@ const CreateProjectDialog = ({ isDialogOpen, setIsDialogOpen }) => {
               <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Anggota Tim</label>
               <select
                 className="w-full px-4 py-2.5 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 appearance-none cursor-pointer mb-3"
-                value="" 
+                value=""
                 onChange={(e) => {
                   if (
                     e.target.value &&
@@ -267,7 +274,7 @@ const CreateProjectDialog = ({ isDialogOpen, setIsDialogOpen }) => {
             type="submit"
             form="create-project-form" // Mengaitkan tombol external ini ke form ID
             disabled={isSubmitting || !currentWorkspace}
-            className="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 rounded-lg shadow-sm shadow-blue-500/20 transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+            className="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 rounded-lg shadow-sm shadow-blue-500/20 transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
           >
             {isSubmitting ? (
               <>

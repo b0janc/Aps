@@ -1,39 +1,35 @@
-// server/routes/commentRoutes.js
-
 import express from 'express';
-import multer from 'multer'; // 1. Tambahkan Multer
-import { protect } from '../middlewares/authMiddlewares.js';
-import { addComment, getTaskComments } from '../controllers/commentController.js'; 
+import multer from 'multer';
+import os from 'os';
+import { addComment, deleteComment, getTaskComments } from '../controllers/commentController.js';
 
 const commentRouter = express.Router();
 
-// --- Konfigurasi Multer untuk Serverless ---
+// Serverless hosts only allow writing to the OS temp dir (/tmp on Vercel).
 const storage = multer.diskStorage({
-  // 💡 Wajib: Gunakan '/tmp' di lingkungan serverless
-  destination: (req, file, cb) => {
-    cb(null, '/tmp'); 
-  },
+  destination: (req, file, cb) => cb(null, os.tmpdir()),
   filename: (req, file, cb) => {
-    const cleanName = file.originalname.replace(/\s+/g, '_');
+    const cleanName = file.originalname.replace(/[^\w.-]+/g, '_');
     cb(null, Date.now() + '-' + cleanName);
   }
 });
-const upload = multer({ 
-    storage: storage,
-    limits: { fileSize: 1024 * 1024 * 5 } // Batasi ukuran file (contoh: 5MB)
+
+const upload = multer({
+  storage,
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
 });
-// ------------------------------------------
 
-// Rute POST untuk menambah komentar
-commentRouter.post(
-    '/', 
-    protect, 
-    // 2. Middleware Multer: 'attachment' adalah nama field di form-data client
-    upload.single('file'), 
-    addComment 
-);
+// Turn multer's "file too large" into a readable 400 instead of a 500.
+const uploadSingle = (req, res, next) =>
+  upload.single('file')(req, res, (err) => {
+    if (err?.code === 'LIMIT_FILE_SIZE') return res.status(400).json({ message: 'Lampiran maksimal 5 MB' });
+    if (err) return res.status(400).json({ message: err.message });
+    next();
+  });
 
-// Rute GET (Tidak ada perubahan)
-commentRouter.get('/:taskId', protect, getTaskComments);
+// `protect` is already applied in server.js for /api/comments.
+commentRouter.post('/', uploadSingle, addComment);
+commentRouter.get('/:taskId', getTaskComments);
+commentRouter.delete('/:commentId', deleteComment);
 
 export default commentRouter;

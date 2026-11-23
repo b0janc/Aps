@@ -15,9 +15,9 @@ function MyTasksSidebar() {
     const getTaskStatusColor = (status) => {
         switch (status) {
             case 'DONE':
-                return 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.4)]'; // Tambah efek glow
+                return 'bg-emerald-500';
             case 'IN_PROGRESS':
-                return 'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.4)]';
+                return 'bg-amber-500';
             case 'TODO':
                 return 'bg-gray-400 dark:bg-zinc-500';
             default:
@@ -51,12 +51,10 @@ function MyTasksSidebar() {
                 className="w-full flex items-center justify-between px-6 py-2 group mb-1 cursor-pointer"
             >
                 <div className="flex items-center gap-2">
-                    <h3 className="text-[11px] font-bold text-gray-400 dark:text-zinc-500 uppercase tracking-widest transition-colors group-hover:text-gray-600 dark:group-hover:text-zinc-300">
-                        Tugas Saya
-                    </h3>
+                    <h3 className="eyebrow group-hover:text-zinc-800 dark:group-hover:text-zinc-200">Tugas saya</h3>
                     {/* Badge Counter */}
                     {myTasks.length > 0 && (
-                        <span className="flex items-center justify-center h-4 min-w-[16px] px-1 text-[10px] font-bold text-blue-600 bg-blue-50 dark:text-blue-400 dark:bg-blue-900/20 rounded-full">
+                        <span className="flex items-center justify-center h-4 min-w-[16px] px-1 num text-[10px] font-medium text-white bg-blue-500 rounded-full">
                             {myTasks.length}
                         </span>
                     )}
@@ -74,16 +72,16 @@ function MyTasksSidebar() {
                 <div className="px-3">
                     <div className="space-y-0.5 border-l border-gray-200 dark:border-zinc-800/60 ml-3 pl-3 py-1">
                         {myTasks.length === 0 ? (
-                            <div className="flex flex-col items-center justify-center py-4 px-2 text-center border border-dashed border-gray-200 dark:border-zinc-800 rounded-lg bg-gray-50/50 dark:bg-zinc-900/20">
+                            <div className="flex flex-col items-center justify-center py-4 px-2 text-center border border-dashed border-zinc-300 dark:border-zinc-700 rounded-md">
                                 <CalendarClock className="size-4 text-gray-300 dark:text-zinc-600 mb-1" />
-                                <span className="text-[10px] text-gray-400 dark:text-zinc-500">Tidak ada tugas aktif</span>
+                                <span className="text-[10px] text-gray-400 dark:text-zinc-500">Belum ada tugas atas namamu</span>
                             </div>
                         ) : (
                             myTasks.map((task) => (
                                 <Link 
                                     key={task.id} 
                                     to={`/dashboard/tasks/taskDetails?projectId=${task.projectId}&taskId=${task.id}`} 
-                                    className="group block rounded-lg transition-all duration-200 hover:bg-gray-50 dark:hover:bg-zinc-800/50" 
+                                    className="group block rounded-lg transition-all duration-200 hover:bg-zinc-200/60 dark:hover:bg-zinc-800/60" 
                                 >
                                     <div className="flex items-start gap-3 px-2 py-2 w-full min-w-0">
                                         

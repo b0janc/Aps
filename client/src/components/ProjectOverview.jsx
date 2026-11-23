@@ -1,25 +1,20 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Calendar, UsersIcon, FolderOpen } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { format } from "date-fns";
+import { id as localeID } from "date-fns/locale";
 import { useSelector } from "react-redux";
 import CreateProjectDialog from "./CreateProjectDialog";
 
+const projectStatusStyle = {
+    PLANNING: { label: "Perencanaan", dot: "bg-zinc-400" },
+    ACTIVE: { label: "Aktif", dot: "bg-emerald-500" },
+    ON_HOLD: { label: "Ditahan", dot: "bg-amber-500" },
+    COMPLETED: { label: "Selesai", dot: "bg-zinc-900 dark:bg-zinc-100" },
+    CANCELLED: { label: "Dibatalkan", dot: "bg-red-500" },
+};
+
 const ProjectOverview = () => {
-    const statusColors = {
-        PLANNING: "bg-zinc-200 text-zinc-800 dark:bg-zinc-600 dark:text-zinc-200",
-        ACTIVE: "bg-emerald-200 text-emerald-800 dark:bg-emerald-500 dark:text-emerald-900",
-        ON_HOLD: "bg-amber-200 text-amber-800 dark:bg-amber-500 dark:text-amber-900",
-        COMPLETED: "bg-blue-200 text-blue-800 dark:bg-blue-500 dark:text-blue-900",
-        CANCELLED: "bg-red-200 text-red-800 dark:bg-red-500 dark:text-red-900"
-    };
-
-    const priorityColors = {
-        LOW: "border-zinc-300 text-zinc-600 dark:border-zinc-600 dark:text-zinc-400",
-        MEDIUM: "border-amber-300 text-amber-700 dark:border-amber-500 dark:text-amber-400",
-        HIGH: "border-green-300 text-green-700 dark:border-green-500 dark:text-green-400",
-    };
-
     const currentWorkspace = useSelector((state) => state?.workspace?.currentWorkspace || null);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [projects, setProjects] = useState([]);
@@ -28,81 +23,72 @@ const ProjectOverview = () => {
         setProjects(currentWorkspace?.projects || []);
     }, [currentWorkspace]);
 
-    return currentWorkspace && (
-        <div className="bg-white dark:bg-zinc-950 dark:bg-gradient-to-br dark:from-zinc-800/70 dark:to-zinc-900/50 border border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 transition-all duration-200 rounded-lg overflow-hidden">
-            <div className="border-b border-zinc-200 dark:border-zinc-800 p-4 flex items-center justify-between">
-                <h2 className="text-md text-zinc-800 dark:text-zinc-300">Ringkasan Project</h2>
-                <Link to={'/projects'} className="text-sm text-zinc-600 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-300 flex items-center">
-                    View all <ArrowRight className="w-4 h-4 ml-2" />
+    if (!currentWorkspace) return null;
+
+    return (
+        <section className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg overflow-hidden">
+            <div className="px-5 h-12 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+                <h2 className="text-[15px] font-semibold text-zinc-900 dark:text-zinc-100">
+                    Project <span className="num text-xs font-normal text-zinc-400 ml-1">{projects.length}</span>
+                </h2>
+                <Link to="/dashboard/projects" className="text-xs text-zinc-500 hover:text-blue-600 dark:text-zinc-400 dark:hover:text-blue-400 flex items-center gap-1">
+                    Semua project <ArrowUpRight className="size-3.5" />
                 </Link>
             </div>
 
-            <div className="p-0">
-                {projects.length === 0 ? (
-                    <div className="p-12 text-center">
-                        <div className="w-16 h-16 mx-auto mb-4 bg-zinc-200 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-500 rounded-full flex items-center justify-center">
-                            <FolderOpen size={32} />
-                        </div>
-                        <p className="text-zinc-600 dark:text-zinc-400">Belum ada project</p>
-                        <button onClick={() => setIsDialogOpen(true)} className="mt-4 px-4 py-2 text-sm bg-gradient-to-br from-blue-500 to-blue-600 text-white dark:text-zinc-200 rounded hover:opacity-90 transition">
-                            Buat Project Pertamamu
-                        </button>
-                        <CreateProjectDialog isDialogOpen={isDialogOpen} setIsDialogOpen={setIsDialogOpen} />
-                    </div>
-                ) : (
-                    <div className="divide-y divide-zinc-200 dark:divide-zinc-800">
-                        {projects.slice(0, 5).map((project) => (
-                            <Link key={project.id} to={`/dashboard/projects/projectsDetail?id=${project.id}&tab=tasks`} className="block p-6 hover:bg-zinc-50 dark:hover:bg-zinc-900/50 transition-colors">
-                                <div className="flex items-start justify-between mb-3">
-                                    <div className="flex-1">
-                                        <h3 className="font-semibold text-zinc-800 dark:text-zinc-300 mb-1">
+            {projects.length === 0 ? (
+                <div className="px-6 py-14 max-w-md">
+                    <p className="text-zinc-900 dark:text-zinc-100 font-medium">Workspace ini masih kosong.</p>
+                    <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+                        Satu project berisi papan tugas, kalender, dan laporannya sendiri. Mulai dari yang sedang dikerjakan minggu ini.
+                    </p>
+                    <button onClick={() => setIsDialogOpen(true)} className="mt-5 px-4 h-9 text-sm font-medium bg-blue-500 hover:bg-blue-600 text-white rounded-full transition-colors">
+                        Buat project pertama
+                    </button>
+                    <CreateProjectDialog isDialogOpen={isDialogOpen} setIsDialogOpen={setIsDialogOpen} />
+                </div>
+            ) : (
+                <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                    {projects.slice(0, 5).map((project) => {
+                        const status = projectStatusStyle[project.status] || projectStatusStyle.PLANNING;
+                        const progress = project.progress || 0;
+                        return (
+                            <li key={project.id}>
+                                <Link
+                                    to={`/dashboard/projects/projectsDetail?id=${project.id}&tab=tasks`}
+                                    className="group grid grid-cols-[1fr_auto] sm:grid-cols-[1fr_120px_140px] items-center gap-x-6 gap-y-2 px-5 py-4 hover:bg-zinc-50 dark:hover:bg-zinc-800/40"
+                                >
+                                    <div className="min-w-0">
+                                        <h3 className="font-sans tracking-normal text-sm font-semibold text-zinc-900 dark:text-zinc-100 truncate group-hover:text-blue-600 dark:group-hover:text-blue-400">
                                             {project.name}
                                         </h3>
-                                        <p className="text-sm text-zinc-600 dark:text-zinc-400 line-clamp-2">
-                                            {project.description || 'No description'}
+                                        <p className="text-xs text-zinc-500 dark:text-zinc-400 truncate mt-0.5">
+                                            {project.description || "Tanpa deskripsi"}
+                                            {project.end_date && (
+                                                <span className="num"> · tenggat {format(new Date(project.end_date), "d MMM", { locale: localeID })}</span>
+                                            )}
                                         </p>
                                     </div>
-                                    <div className="flex items-center gap-2 ml-4">
-                                        <span className={`text-xs px-2 py-1 rounded ${statusColors[project.status]}`}>
-                                            {project.status.replace('_', ' ').replaceAll(/\b\w/g, c => c.toUpperCase())}
-                                        </span>
-                                        <div className={`w-2 h-2 rounded-full border-2 ${priorityColors[project.priority]}`} />
-                                    </div>
-                                </div>
 
-                                <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-500 mb-3">
-                                    <div className="flex items-center gap-4">
-                                        {project.members?.length > 0 && (
-                                            <div className="flex items-center gap-1">
-                                                <UsersIcon className="w-3 h-3" />
-                                                {project.members.length} anggota
-                                            </div>
-                                        )}
-                                        {project.end_date && (
-                                            <div className="flex items-center gap-1">
-                                                <Calendar className="w-3 h-3" />
-                                                {format(new Date(project.end_date), "MMM d, yyyy")}
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
+                                    <span className="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
+                                        <span className={`size-1.5 rounded-full ${status.dot}`} />
+                                        {status.label}
+                                    </span>
 
-                                <div className="space-y-2">
-                                    <div className="flex items-center justify-between text-xs">
-                                        <span className="text-zinc-500 dark:text-zinc-500">Progress</span>
-                                        <span className="text-zinc-600 dark:text-zinc-400">{project.progress || 0}%</span>
+                                    <div className="col-span-2 sm:col-span-1 flex items-center gap-3">
+                                        <div className="flex-1 h-1 bg-zinc-200 dark:bg-zinc-800">
+                                            <div className="h-1 bg-blue-500" style={{ width: `${progress}%` }} />
+                                        </div>
+                                        <span className="num text-[11px] text-zinc-500 w-8 text-right">{progress}%</span>
                                     </div>
-                                    <div className="w-full bg-zinc-200 dark:bg-zinc-800 rounded h-1.5">
-                                        <div className="h-1.5 bg-blue-500 rounded" style={{ width: `${project.progress || 0}%` }} />
-                                    </div>
-                                </div>
-                            </Link>
-                        ))}
-                    </div>
-                )}
-            </div>
-        </div>
+                                </Link>
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
+        </section>
     );
-}
+};
 
 export default ProjectOverview;

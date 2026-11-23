@@ -1,11 +1,22 @@
 import prisma from "../configs/prisma.js";
+import {
+  ENUMS,
+  getProjectAccess,
+  getWorkspaceRole,
+  pickEnum,
+  toDateOrNull,
+} from "../utils/access.js";
 
-//Create Project
+const projectInclude = {
+  members: { include: { user: true } },
+  tasks: { include: { assignee: true, comments: { include: { user: true } } } },
+  owner: true,
+};
+
+// Create Project (workspace admins only)
 export const createProject = async (req, res) => {
   try {
     const { userId } = await req.auth();
-    
-    // 🎯 FIX: Changed to snake_case to match frontend
     const {
       workspaceId,
       name,
@@ -13,208 +24,188 @@ export const createProject = async (req, res) => {
       status,
       start_date,
       end_date,
-      team_members, // <-- Was teamMembers
-      team_lead,    // <-- Was teamlead
-      progress,
+      team_members = [],
+      team_lead,
       priority,
     } = req.body;
 
-    //Check if user has admin role for workspace
+    if (!workspaceId || !name?.trim()) {
+      return res.status(400).json({ message: "Nama project wajib diisi" });
+    }
+
     const workspace = await prisma.workspace.findUnique({
       where: { id: workspaceId },
       include: { members: { include: { user: true } } },
     });
+    if (!workspace) return res.status(404).json({ message: "Workspace tidak ditemukan" });
 
-    if (!workspace) {
-      return res.status(404).json({ message: "Workspace not found" });
+    const me = workspace.members.find((m) => m.userId === userId);
+    if (me?.role !== "ADMIN") {
+      return res.status(403).json({ message: "Hanya admin workspace yang bisa membuat project" });
     }
 
-    if (
-      !workspace.members.some(
-        (member) => member.userId === userId && member.role === "ADMIN" // Ensure this role matches your DB (e.g., 'ADMIN' or 'Admin')
-      )
-    ) {
-      return res
-        .status(403)
-        .json({
-          message: "You do not have permission to create a project in this workspace",
-        });
+    // Team lead must be in this workspace; default to the creator.
+    const leadMember = team_lead
+      ? workspace.members.find((m) => m.user.email === team_lead)
+      : me;
+    if (!leadMember) {
+      return res.status(400).json({ message: "Team lead harus anggota workspace ini" });
     }
 
-    //Get team Lead using email
-    const teamLeadUser = await prisma.user.findUnique({
-      where: { email: team_lead }, // <-- Now correctly uses team_lead
-      select: { id: true },
+    const start = toDateOrNull(start_date);
+    const end = toDateOrNull(end_date);
+    if (start && end && end < start) {
+      return res.status(400).json({ message: "Tanggal selesai tidak boleh sebelum tanggal mulai" });
+    }
+
+    const memberIds = new Set([leadMember.userId]);
+    workspace.members.forEach((m) => {
+      if (team_members.includes(m.user.email)) memberIds.add(m.userId);
     });
 
     const project = await prisma.project.create({
       data: {
         workspaceId,
-        name,
-        description,
-        status,
-        priority,
-        progress,
-        team_lead: teamLeadUser?.id, // <-- Saves the found user's ID
-        start_date: start_date ? new Date(start_date) : null,
-        end_date: end_date ? new Date(end_date) : null,
+        name: name.trim(),
+        description: description?.trim() || null,
+        status: pickEnum(status, ENUMS.projectStatus, "PLANNING"),
+        priority: pickEnum(priority, ENUMS.priority, "MEDIUM"),
+        progress: 0,
+        team_lead: leadMember.userId,
+        start_date: start,
+        end_date: end,
+        members: { create: [...memberIds].map((id) => ({ userId: id })) },
       },
+      include: projectInclude,
     });
 
-    //Add member to project if they are in the workspace
-    if (team_members?.length > 0) {
-      const membersToAdd = [];
-      workspace.members.forEach((member) => {
-        if (team_members.includes(member.user.email)) { // <-- Now correctly uses team_members
-          membersToAdd.push(member.user.id);
-        }
-      });
-      await prisma.projectMember.createMany({
-        data: membersToAdd.map((memberId) => ({
-          projectId: project.id,
-          userId: memberId,
-        })),
-      });
-    }
-
-    const projectWithMembers = await prisma.project.findUnique({
-      where: { id: project.id },
-      include: {
-        members: { include: { user: true } },
-        tasks: {
-          include: { assignee: true, comments: { include: { user: true } } },
-        },
-        owner: true,
-      },
-    });
-
-    res.json({
-      project: projectWithMembers,
-      message: "Project created successfully",
-    });
-
-  } catch (error) { // 🎯 FIX: Corrected catch block syntax
+    res.status(201).json({ project, message: "Project dibuat" });
+  } catch (error) {
     console.log(error);
     res.status(500).json({ message: error.code || error.message });
   }
 };
 
-//Update Project
+// Update Project (workspace admin or team lead)
 export const updateProject = async (req, res) => {
   try {
     const { userId } = await req.auth();
-    const {
-      id,
-      workspaceId,
-      name,
-      description,
-      status,
-      start_date,
-      end_date,
-      progress,
-      priority,
-    } = req.body;
+    const { id, name, description, status, start_date, end_date, priority } = req.body;
 
-    //Check if user has admin role for workspace
-    const workspace = await prisma.workspace.findUnique({
-      where: { id: workspaceId },
-      include: { members: { include: { user: true } } },
-    });
-
-    if (!workspace) {
-      return res.status(404).json({ message: "Workspace not found" });
+    const access = await getProjectAccess(userId, id);
+    if (!access) return res.status(404).json({ message: "Project tidak ditemukan" });
+    if (!access.isAdmin && !access.isLead) {
+      return res.status(403).json({ message: "Hanya admin atau team lead yang bisa mengubah project" });
     }
 
-    if (
-      !workspace.members.some(
-        (member) => member.userId === userId && member.role === "ADMIN" // Ensure this role matches your DB
-      )
-    ) {
-      const project = await prisma.project.findUnique({
-        where: { id },
-      });
+    const data = {};
+    if (name !== undefined) {
+      if (!String(name).trim()) return res.status(400).json({ message: "Nama project tidak boleh kosong" });
+      data.name = String(name).trim();
+    }
+    if (description !== undefined) data.description = String(description || "").trim() || null;
+    if (status !== undefined) data.status = pickEnum(status, ENUMS.projectStatus, access.project.status);
+    if (priority !== undefined) data.priority = pickEnum(priority, ENUMS.priority, access.project.priority);
+    if (start_date !== undefined) data.start_date = toDateOrNull(start_date);
+    if (end_date !== undefined) data.end_date = toDateOrNull(end_date);
 
-      if (!project) {
-        return res.status(404).json({ message: "Project not found" });
-      } else if (project.team_lead !== userId) {
-        return res
-          .status(403)
-          .json({ message: "You do not have permission to update this project" });
-      }
+    const start = data.start_date !== undefined ? data.start_date : access.project.start_date;
+    const end = data.end_date !== undefined ? data.end_date : access.project.end_date;
+    if (start && end && end < start) {
+      return res.status(400).json({ message: "Tanggal selesai tidak boleh sebelum tanggal mulai" });
     }
 
-    const project = await prisma.project.update({
-      where: { id },
-      data: {
-        workspaceId,
-        description,
-        name,
-        status,
-        priority,
-        progress,
-        start_date: start_date ? new Date(start_date) : null,
-        end_date: end_date ? new Date(end_date) : null,
-      },
-    });
-
-    res.json({ project, message: "Project updated successfully" });
-
-  } catch (error) { // 🎯 FIX: Corrected catch block syntax
+    const project = await prisma.project.update({ where: { id }, data, include: projectInclude });
+    res.json({ project, message: "Project disimpan" });
+  } catch (error) {
     console.log(error);
     res.status(500).json({ message: error.code || error.message });
   }
 };
 
-//Add member to Project
+// Delete Project (workspace admin or team lead). Tasks/comments cascade.
+export const deleteProject = async (req, res) => {
+  try {
+    const { userId } = await req.auth();
+    const { projectId } = req.params;
+
+    const access = await getProjectAccess(userId, projectId);
+    if (!access) return res.status(404).json({ message: "Project tidak ditemukan" });
+    if (!access.isAdmin && !access.isLead) {
+      return res.status(403).json({ message: "Hanya admin atau team lead yang bisa menghapus project" });
+    }
+
+    await prisma.project.delete({ where: { id: projectId } });
+    res.json({ projectId, message: "Project dihapus" });
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ message: error.code || error.message });
+  }
+};
+
+// Add member to Project (workspace admin or team lead; user must be in the workspace)
 export const addMember = async (req, res) => {
   try {
     const { userId } = await req.auth();
     const { projectId } = req.params;
     const { email } = req.body;
 
-    const project = await prisma.project.findUnique({
-      where: { id: projectId },
-      include: { members: true }, // 🎯 FIX: Correctly include project members
-    });
-
-    if (!project) {
-      return res.status(404).json({ message: "Project not found" });
+    const access = await getProjectAccess(userId, projectId);
+    if (!access) return res.status(404).json({ message: "Project tidak ditemukan" });
+    if (!access.isAdmin && !access.isLead) {
+      return res.status(403).json({ message: "Hanya admin atau team lead yang bisa menambah anggota" });
     }
 
-    if (project.team_lead !== userId) {
-      return res
-        .status(403)
-        .json({ message: "Only project team leads can add members" });
+    const user = await prisma.user.findUnique({ where: { email } });
+    if (!user) return res.status(404).json({ message: "Pengguna tidak ditemukan" });
+
+    if (!(await getWorkspaceRole(user.id, access.project.workspaceId))) {
+      return res.status(400).json({ message: "Pengguna belum bergabung ke workspace ini" });
     }
 
-    const user = await prisma.user.findUnique({
-      where: { email },
-    });
-
-    if (!user) {
-      return res.status(44).json({ message: "User not found" });_
-    }
-
-    const existingMember = project.members.find(
-      (member) => member.userId === user.id
-    );
-
-    if (existingMember) {
-      return res
-        .status(400)
-        .json({ message: "User is already a member of the project" });
+    if (access.project.members.some((m) => m.userId === user.id)) {
+      return res.status(400).json({ message: "Pengguna sudah menjadi anggota project" });
     }
 
     const member = await prisma.projectMember.create({
-      data: {
-        userId: user.id,
-        projectId,
-      },
+      data: { userId: user.id, projectId },
+      include: { user: true },
     });
 
-    res.json({ member, message: "Member added to project successfully" });
+    res.json({ member, message: "Anggota ditambahkan" });
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ message: error.code || error.message });
+  }
+};
 
-  } catch (error) { // 🎯 FIX: Corrected catch block syntax
+// Remove member from Project (workspace admin or team lead; the lead can't be removed)
+export const removeMember = async (req, res) => {
+  try {
+    const { userId } = await req.auth();
+    const { projectId, memberUserId } = req.params;
+
+    const access = await getProjectAccess(userId, projectId);
+    if (!access) return res.status(404).json({ message: "Project tidak ditemukan" });
+    if (!access.isAdmin && !access.isLead) {
+      return res.status(403).json({ message: "Hanya admin atau team lead yang bisa mengeluarkan anggota" });
+    }
+    if (access.project.team_lead === memberUserId) {
+      return res.status(400).json({ message: "Team lead tidak bisa dikeluarkan dari project" });
+    }
+
+    const openTasks = await prisma.task.count({
+      where: { projectId, assigneeId: memberUserId, status: { not: "DONE" } },
+    });
+    if (openTasks > 0) {
+      return res.status(400).json({
+        message: `Masih ada ${openTasks} tugas terbuka atas nama anggota ini. Pindahkan dulu penugasannya.`,
+      });
+    }
+
+    await prisma.projectMember.deleteMany({ where: { projectId, userId: memberUserId } });
+    res.json({ projectId, userId: memberUserId, message: "Anggota dikeluarkan" });
+  } catch (error) {
     console.log(error);
     res.status(500).json({ message: error.code || error.message });
   }

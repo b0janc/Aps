@@ -32,11 +32,9 @@ const ProjectSidebar = () => {
         <div className="mt-6">
             {/* --- HEADER --- */}
             <div className="flex items-center justify-between px-6 py-2 group mb-1">
-                <h3 className="text-[11px] font-bold text-gray-400 dark:text-zinc-500 uppercase tracking-widest transition-colors group-hover:text-gray-600 dark:group-hover:text-zinc-300">
-                    Project
-                </h3>
+                <h3 className="eyebrow">Project</h3>
                 <Link to="/dashboard/projects">
-                    <button className="p-1 rounded-md text-gray-400 dark:text-zinc-500 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all duration-200">
+                    <button className="p-1 rounded-md text-gray-400 dark:text-zinc-500 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-zinc-200/60 dark:hover:bg-zinc-800 transition-colors duration-150">
                         <ArrowRightIcon className="size-3.5" />
                     </button>
                 </Link>
@@ -50,16 +48,16 @@ const ProjectSidebar = () => {
                         <button 
                             onClick={() => toggleProject(project.id)} 
                             className={`
-                                w-full flex items-center justify-between px-3 py-2 rounded-lg transition-all duration-200 group
+                                w-full flex items-center justify-between px-3 py-2 rounded-lg transition-colors duration-150 group
                                 ${expandedProjects.has(project.id) 
-                                    ? 'bg-gray-100 dark:bg-zinc-800/80 text-gray-900 dark:text-white' 
-                                    : 'text-gray-600 dark:text-zinc-400 hover:bg-gray-50 dark:hover:bg-zinc-800/50 hover:text-gray-900 dark:hover:text-zinc-200'
+                                    ? 'bg-zinc-200/70 dark:bg-zinc-800 text-zinc-900 dark:text-white' 
+                                    : 'text-gray-600 dark:text-zinc-400 hover:bg-zinc-200/60 dark:hover:bg-zinc-800/60 hover:text-zinc-900 dark:hover:text-zinc-200'
                                 }
                             `}
                         >
                             <div className="flex items-center gap-3 min-w-0">
                                 {/* Project Indicator Dot */}
-                                <div className={`size-2 rounded-full flex-shrink-0 transition-all ${expandedProjects.has(project.id) ? 'bg-blue-600 shadow-[0_0_8px_rgba(37,99,235,0.4)]' : 'bg-gray-300 dark:bg-zinc-600 group-hover:bg-blue-400'}`} />
+                                <div className={`size-2 rounded-full flex-shrink-0 transition-colors duration-150 ${expandedProjects.has(project.id) ? 'bg-blue-500' : 'bg-gray-300 dark:bg-zinc-600 group-hover:bg-blue-400'}`} />
                                 <span className="truncate text-sm font-medium">{project.name}</span>
                             </div>
                             
@@ -85,9 +83,9 @@ const ProjectSidebar = () => {
                                             key={subItem.title} 
                                             to={subItem.url} 
                                             className={`
-                                                flex items-center gap-2.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all duration-200
+                                                flex items-center gap-2.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors duration-150
                                                 ${isActive 
-                                                    ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-300' 
+                                                    ? 'bg-white text-zinc-900 ring-1 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-50 dark:ring-zinc-700' 
                                                     : 'text-gray-500 dark:text-zinc-500 hover:text-gray-900 dark:hover:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800/50'
                                                 }
                                             `} 

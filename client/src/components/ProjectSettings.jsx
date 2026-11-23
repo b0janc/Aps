@@ -1,151 +1,206 @@
-import { format } from "date-fns";
-import { Plus, Save } from "lucide-react";
 import { useEffect, useState } from "react";
-import AddProjectMember from "./AddProjectMember";
-import { useDispatch } from "react-redux";
+import { useNavigate } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
 import { useAuth } from "@clerk/clerk-react";
 import toast from "react-hot-toast";
+import { Plus, X } from "lucide-react";
+import AddProjectMember from "./AddProjectMember";
 import api from "../configs/api";
-import { fetchWorkspaces } from "../features/workspaceSlice";
+import { removeProject, removeProjectMember, updateProject } from "../features/workspaceSlice";
+import useProjectRole from "../lib/useProjectRole";
+import { PRIORITY, PROJECT_STATUS, apiError, authHeader, toInputDate } from "../lib/taskMeta";
+
+const fieldClass =
+    "w-full h-9 rounded-md bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 px-3 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400 disabled:opacity-60";
+const labelClass = "block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5";
+const cardClass = "bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg";
+
+const toForm = (project) => ({
+    name: project?.name || "",
+    description: project?.description || "",
+    status: project?.status || "PLANNING",
+    priority: project?.priority || "MEDIUM",
+    start_date: toInputDate(project?.start_date),
+    end_date: toInputDate(project?.end_date),
+});
 
 export default function ProjectSettings({ project }) {
-
     const dispatch = useDispatch();
-    const {getToken} = useAuth();
+    const navigate = useNavigate();
+    const { getToken } = useAuth();
+    const { canManage, userId } = useProjectRole(project);
+    const workspaceMembers = useSelector((state) => state.workspace?.currentWorkspace?.members || []);
 
-    const [formData, setFormData] = useState({
-        name: "New Website Launch",
-        description: "Initial launch for new web platform.",
-        status: "PLANNING",
-        priority: "MEDIUM",
-        start_date: "2025-09-10",
-        end_date: "2025-10-15",
-        progress: 30,
-    });
-
+    const [formData, setFormData] = useState(toForm(project));
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [confirmName, setConfirmName] = useState("");
+
+    useEffect(() => setFormData(toForm(project)), [project?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    const dirty = JSON.stringify(formData) !== JSON.stringify(toForm(project));
+    const set = (key) => (e) => setFormData((prev) => ({ ...prev, [key]: e.target.value }));
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (formData.start_date && formData.end_date && formData.end_date < formData.start_date) {
+            return toast.error("Tanggal selesai tidak boleh sebelum tanggal mulai");
+        }
         setIsSubmitting(true);
-        toast.loading("Saving...");
         try {
-            const {data} = await api.put('/api/projects', formData,{headers: 
-                {'Authorization': `Bearer ${await getToken()}`}})
-                setIsDialogOpen(false);
-                dispatch(fetchWorkspaces({getToken}))
-                toast.dismissAll();
-                toast.success(data.message)
+            const { data } = await api.put("/api/projects", { id: project.id, ...formData }, await authHeader(getToken));
+            dispatch(updateProject(data.project));
+            toast.success(data.message);
         } catch (error) {
-            toast.dismissAll();
-            toast.error(error.response?.data?.message || error.message);
-        }finally{
+            toast.error(apiError(error));
+        } finally {
             setIsSubmitting(false);
         }
     };
 
-    useEffect(() => {
-        if (project) setFormData(project);
-    }, [project]);
+    const handleRemoveMember = async (member) => {
+        if (!window.confirm(`Keluarkan ${member.user?.name || member.user?.email} dari project ini?`)) return;
+        try {
+            await api.delete(`/api/projects/${project.id}/members/${member.userId}`, await authHeader(getToken));
+            dispatch(removeProjectMember({ projectId: project.id, userId: member.userId }));
+            toast.success("Anggota dikeluarkan");
+        } catch (error) {
+            toast.error(apiError(error));
+        }
+    };
 
-    const inputClasses = "w-full px-3 py-2 rounded mt-2 border text-sm dark:bg-zinc-900 border-zinc-300 dark:border-zinc-700 text-zinc-900 dark:text-zinc-300";
+    const handleDeleteProject = async () => {
+        try {
+            await api.delete(`/api/projects/${project.id}`, await authHeader(getToken));
+            navigate("/dashboard/projects");
+            dispatch(removeProject(project.id));
+            toast.success(`Project "${project.name}" dihapus`);
+        } catch (error) {
+            toast.error(apiError(error));
+        }
+    };
 
-    const cardClasses = "rounded-lg border p-6 not-dark:bg-white dark:bg-gradient-to-br dark:from-zinc-800/70 dark:to-zinc-900/50 border-zinc-300 dark:border-zinc-800";
-
-    const labelClasses = "text-sm text-zinc-600 dark:text-zinc-400";
+    const leadUser = workspaceMembers.find((m) => m.userId === project.team_lead)?.user
+        || project.members.find((m) => m.userId === project.team_lead)?.user;
+    const doneCount = project.tasks?.filter((t) => t.status === "DONE").length || 0;
 
     return (
-        <div className="grid lg:grid-cols-2 gap-8">
-            {/* Project Details */}
-            <div className={cardClasses}>
-                <h2 className="text-lg font-medium text-zinc-900 dark:text-zinc-300 mb-4">Project Details</h2>
-                <form onSubmit={handleSubmit} className="space-y-4">
-                    {/* Name */}
-                    <div className="space-y-2">
-                        <label className={labelClasses}>Nama Project</label>
-                        <input value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className={inputClasses} required />
+        <div className="grid lg:grid-cols-[1fr_360px] gap-6 items-start">
+            {/* Details */}
+            <form onSubmit={handleSubmit} className={cardClass}>
+                <header className="px-5 h-12 flex items-center border-b border-zinc-200 dark:border-zinc-800">
+                    <h2 className="text-[15px] font-semibold">Detail project</h2>
+                    {!canManage && <span className="ml-auto text-xs text-zinc-500">Hanya admin atau team lead yang bisa mengubah</span>}
+                </header>
+                <fieldset disabled={!canManage} className="p-5 space-y-4">
+                    <div>
+                        <label className={labelClass}>Nama</label>
+                        <input value={formData.name} onChange={set("name")} className={fieldClass} required maxLength={120} />
                     </div>
-
-                    {/* Description */}
-                    <div className="space-y-2">
-                        <label className={labelClasses}>Description</label>
-                        <textarea value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} className={inputClasses + " h-24"} />
+                    <div>
+                        <label className={labelClass}>Deskripsi</label>
+                        <textarea value={formData.description} onChange={set("description")} className={`${fieldClass} h-24 py-2 resize-none`} />
                     </div>
-
-                    {/* Status & Priority */}
                     <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                            <label className={labelClasses}>Status</label>
-                            <select value={formData.status} onChange={(e) => setFormData({ ...formData, status: e.target.value })} className={inputClasses} >
-                                <option value="PLANNING">Perencanaan</option>
-                                <option value="ACTIVE">Aktif</option>
-                                <option value="ON_HOLD">Ditunda</option>
-                                <option value="COMPLETED">Selesai</option>
-                                <option value="CANCELLED">Dibatalkan</option>
+                        <div>
+                            <label className={labelClass}>Status</label>
+                            <select value={formData.status} onChange={set("status")} className={fieldClass}>
+                                {Object.entries(PROJECT_STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
                             </select>
                         </div>
-
-                        <div className="space-y-2">
-                            <label className={labelClasses}>Prioritas</label>
-                            <select value={formData.priority} onChange={(e) => setFormData({ ...formData, priority: e.target.value })} className={inputClasses} >
-                                <option value="LOW">Rendah</option>
-                                <option value="MEDIUM">Sedang</option>
-                                <option value="HIGH">Tinggi</option>
+                        <div>
+                            <label className={labelClass}>Prioritas</label>
+                            <select value={formData.priority} onChange={set("priority")} className={fieldClass}>
+                                {Object.entries(PRIORITY).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
                             </select>
                         </div>
-                    </div>
-
-                    {/* Timeline */}
-                    <div className="space-y-4 grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                            <label className={labelClasses}>Tanggal Mulai</label>
-                            <input type="date" value={format(formData.start_date, "yyyy-MM-dd")} onChange={(e) => setFormData({ ...formData, start_date: new Date(e.target.value) })} className={inputClasses} />
+                        <div>
+                            <label className={labelClass}>Mulai</label>
+                            <input type="date" value={formData.start_date} onChange={set("start_date")} className={fieldClass} />
                         </div>
-                        <div className="space-y-2">
-                            <label className={labelClasses}>Tanggal Selesai</label>
-                            <input type="date" value={format(formData.end_date, "yyyy-MM-dd")} onChange={(e) => setFormData({ ...formData, end_date: new Date(e.target.value) })} className={inputClasses} />
+                        <div>
+                            <label className={labelClass}>Selesai</label>
+                            <input type="date" value={formData.end_date} min={formData.start_date || undefined} onChange={set("end_date")} className={fieldClass} />
                         </div>
                     </div>
 
-                    {/* Progress */}
-                    <div className="space-y-2">
-                        <label className={labelClasses}>Progress: {formData.progress}%</label>
-                        <input type="range" min="0" max="100" step="5" value={formData.progress} onChange={(e) => setFormData({ ...formData, progress: Number(e.target.value) })} className="w-full accent-blue-500 dark:accent-blue-400" />
+                    <div>
+                        <p className={labelClass}>Progres</p>
+                        <div className="flex items-center gap-3">
+                            <div className="flex-1 h-1.5 bg-zinc-200 dark:bg-zinc-800"><div className="h-full bg-blue-500" style={{ width: `${project.progress || 0}%` }} /></div>
+                            <span className="num text-sm">{project.progress || 0}%</span>
+                        </div>
+                        <p className="text-xs text-zinc-500 mt-1.5">
+                            Dihitung otomatis: <span className="num">{doneCount}</span> dari <span className="num">{project.tasks?.length || 0}</span> tugas selesai.
+                        </p>
                     </div>
 
-                    {/* Save Button */}
-                    <button type="submit" disabled={isSubmitting} className="ml-auto flex items-center text-sm justify-center gap-2 bg-gradient-to-br from-blue-500 to-blue-600 text-white px-4 py-2 rounded" >
-                        <Save className="size-4" /> {isSubmitting ? "Saving..." : "Save Changes"}
-                    </button>
-                </form>
-            </div>
-
-            {/* Team Members */}
-            <div className="space-y-6">
-                <div className={cardClasses}>
-                    <div className="flex items-center justify-between gap-4">
-                        <h2 className="text-lg font-medium text-zinc-900 dark:text-zinc-300 mb-4">
-                            Anggota Tim <span className="text-sm text-zinc-600 dark:text-zinc-400">({project.members.length})</span>
-                        </h2>
-                        <button type="button" onClick={() => setIsDialogOpen(true)} className="p-2 rounded-lg border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800" >
-                            <Plus className="size-4 text-zinc-900 dark:text-zinc-300" />
-                        </button>
-                        <AddProjectMember isDialogOpen={isDialogOpen} setIsDialogOpen={setIsDialogOpen} />
-                    </div>
-
-                    {/* Member List */}
-                    {project.members.length > 0 && (
-                        <div className="space-y-2 mt-2 max-h-32 overflow-y-auto">
-                            {project.members.map((member, index) => (
-                                <div key={index} className="flex items-center justify-between px-3 py-2 rounded dark:bg-zinc-800 text-sm text-zinc-900 dark:text-zinc-300" >
-                                    <span> {member?.user?.email || "Unknown"} </span>
-                                    {project.team_lead === member.user.id && <span className="px-2 py-0.5 rounded-xs ring ring-zinc-200 dark:ring-zinc-600">Team Lead</span>}
-                                </div>
-                            ))}
+                    {canManage && (
+                        <div className="flex items-center justify-end gap-2 pt-1">
+                            {dirty && <button type="button" onClick={() => setFormData(toForm(project))} className="h-9 px-4 rounded-full text-sm hover:bg-zinc-100 dark:hover:bg-zinc-800">Batalkan perubahan</button>}
+                            <button type="submit" disabled={isSubmitting || !dirty} className="h-9 px-5 rounded-full text-sm font-medium bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 hover:bg-blue-500 hover:text-white disabled:opacity-40 disabled:hover:bg-zinc-900">
+                                {isSubmitting ? "Menyimpan..." : "Simpan"}
+                            </button>
                         </div>
                     )}
-                </div>
+                </fieldset>
+            </form>
+
+            <div className="space-y-6">
+                {/* Members */}
+                <section className={cardClass}>
+                    <header className="px-5 h-12 flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800">
+                        <h2 className="text-[15px] font-semibold">
+                            Anggota <span className="num text-xs font-normal text-zinc-400 ml-1">{project.members.length}</span>
+                        </h2>
+                        {canManage && (
+                            <button type="button" onClick={() => setIsDialogOpen(true)} className="flex items-center gap-1 h-7 px-2.5 rounded-md text-sm text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800">
+                                <Plus className="size-3.5" /> Tambah
+                            </button>
+                        )}
+                    </header>
+                    <AddProjectMember isDialogOpen={isDialogOpen} setIsDialogOpen={setIsDialogOpen} />
+
+                    {leadUser && (
+                        <p className="px-5 pt-3 text-xs text-zinc-500">Team lead: <span className="text-zinc-900 dark:text-zinc-100 font-medium">{leadUser.name}</span></p>
+                    )}
+                    <ul className="px-2 py-2 max-h-72 overflow-y-auto">
+                        {project.members.length === 0 && <li className="px-3 py-4 text-sm text-zinc-500">Belum ada anggota.</li>}
+                        {project.members.map((member) => (
+                            <li key={member.userId || member.id} className="group flex items-center gap-3 px-3 py-2 rounded-md hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
+                                {member.user?.image
+                                    ? <img src={member.user.image} alt="" className="size-7 rounded-full" />
+                                    : <span className="size-7 rounded-full bg-zinc-200 dark:bg-zinc-700" />}
+                                <div className="min-w-0 flex-1">
+                                    <p className="text-sm truncate">{member.user?.name || "—"}{member.userId === userId && <span className="text-zinc-400"> (kamu)</span>}</p>
+                                    <p className="text-xs text-zinc-500 truncate">{member.user?.email}</p>
+                                </div>
+                                {project.team_lead === member.userId ? (
+                                    <span className="font-mono text-[10px] uppercase text-blue-600 dark:text-blue-400">lead</span>
+                                ) : canManage && (
+                                    <button onClick={() => handleRemoveMember(member)} className="opacity-0 group-hover:opacity-100 focus:opacity-100 p-1 rounded text-zinc-400 hover:text-red-600" aria-label={`Keluarkan ${member.user?.name}`}>
+                                        <X className="size-4" />
+                                    </button>
+                                )}
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+
+                {/* Danger zone */}
+                {canManage && (
+                    <section className="border border-red-200 dark:border-red-900/60 rounded-lg p-5">
+                        <h2 className="text-[15px] font-semibold text-red-700 dark:text-red-400">Hapus project</h2>
+                        <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">
+                            <span className="num">{project.tasks?.length || 0}</span> tugas beserta semua komentarnya akan terhapus permanen. Tidak bisa dibatalkan.
+                        </p>
+                        <label className="block text-xs text-zinc-500 mt-4 mb-1.5">Ketik <span className="font-mono text-zinc-900 dark:text-zinc-100">{project.name}</span> untuk konfirmasi</label>
+                        <input value={confirmName} onChange={(e) => setConfirmName(e.target.value)} className={fieldClass} />
+                        <button onClick={handleDeleteProject} disabled={confirmName !== project.name} className="mt-3 w-full h-9 rounded-md text-sm font-medium bg-red-600 hover:bg-red-700 text-white disabled:opacity-30 disabled:cursor-not-allowed">
+                            Hapus project ini
+                        </button>
+                    </section>
+                )}
             </div>
         </div>
     );

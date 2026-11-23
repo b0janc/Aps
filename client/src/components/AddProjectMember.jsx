@@ -1,91 +1,85 @@
 import { useState } from "react";
-import { Mail, UserPlus } from "lucide-react";
+import { X } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "@clerk/clerk-react";
 import toast from "react-hot-toast";
-import { fetchWorkspaces } from "../features/workspaceSlice";
+import { addProjectMember } from "../features/workspaceSlice";
 import api from "../configs/api";
+import { apiError, authHeader } from "../lib/taskMeta";
 
 const AddProjectMember = ({ isDialogOpen, setIsDialogOpen }) => {
-
     const [searchParams] = useSearchParams();
-
-    const id = searchParams.get('id');
-
-    const {getToken} = useAuth();
+    const id = searchParams.get("id");
+    const { getToken } = useAuth();
     const dispatch = useDispatch();
 
     const currentWorkspace = useSelector((state) => state.workspace?.currentWorkspace || null);
-
     const project = currentWorkspace?.projects.find((p) => p.id === id);
-    const projectMembersEmails = project?.members.map((member) => member.user.email);
+    const inProject = new Set((project?.members || []).map((m) => m.userId));
+    const candidates = (currentWorkspace?.members || []).filter((m) => m.user && !inProject.has(m.userId));
 
-    const [email, setEmail] = useState('');
+    const [email, setEmail] = useState("");
     const [isAdding, setIsAdding] = useState(false);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (!email) return;
         setIsAdding(true);
         try {
-            await api.post(`/api/projects/${project.id}/addMember`, {email}, {headers: 
-                {'Authorization': `Bearer ${await getToken()}`}})
-                toast.success("added to project successfully");
-            setIsAdding(false);
+            const { data } = await api.post(`/api/projects/${project.id}/addMember`, { email }, await authHeader(getToken));
+            dispatch(addProjectMember({ projectId: project.id, member: data.member }));
+            toast.success(data.message);
+            setEmail("");
             setIsDialogOpen(false);
-            dispatch(fetchWorkspaces({getToken}))
         } catch (error) {
-            toast.error(error.response?.data?.message || error.message);
-        } finally{
+            toast.error(apiError(error));
+        } finally {
             setIsAdding(false);
         }
     };
 
-    if (!isDialogOpen) return null;
+    if (!isDialogOpen || !project) return null;
 
     return (
-        <div className="fixed inset-0 bg-black/20 dark:bg-black/50 backdrop-blur flex items-center justify-center z-50">
-            <div className="bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 rounded-xl p-6 w-full max-w-md text-zinc-900 dark:text-zinc-200">
-                {/* Header */}
-                <div className="mb-4">
-                    <h2 className="text-xl font-bold flex items-center gap-2">
-                        <UserPlus className="size-5 text-zinc-900 dark:text-zinc-200" /> Tambahkan Anggota ke Proyek
-                    </h2>
-                    {currentWorkspace && (
-                        <p className="text-sm text-zinc-700 dark:text-zinc-400">
-                            Menambahkan ke Proyek: <span className="text-blue-600 dark:text-blue-400">{project.name}</span>
-                        </p>
-                    )}
+        <div className="fixed inset-0 bg-zinc-950/40 flex items-center justify-center z-50 p-4" onMouseDown={(e) => e.target === e.currentTarget && setIsDialogOpen(false)}>
+            <div role="dialog" aria-modal="true" className="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg shadow-xl w-full max-w-md text-zinc-900 dark:text-zinc-100">
+                <div className="flex items-center justify-between px-5 h-14 border-b border-zinc-200 dark:border-zinc-800">
+                    <div>
+                        <h2 className="text-lg font-semibold leading-tight">Tambah anggota</h2>
+                        <p className="text-xs text-zinc-500">{project.name}</p>
+                    </div>
+                    <button onClick={() => setIsDialogOpen(false)} className="p-1.5 rounded-md text-zinc-500 hover:bg-zinc-200/70 dark:hover:bg-zinc-800" aria-label="Tutup">
+                        <X className="size-4" />
+                    </button>
                 </div>
 
-                {/* Form */}
-                <form onSubmit={handleSubmit} className="space-y-4">
-                    {/* Email */}
-                    <div className="space-y-2">
-                        <label htmlFor="email" className="text-sm font-medium text-zinc-900 dark:text-zinc-200">
-                            Alamat Email
-                        </label>
-                        <div className="relative">
-                            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 dark:text-zinc-400 w-4 h-4" />
-                            {/* List All non project members from current workspace */}
-                            <select value={email} onChange={(e) => setEmail(e.target.value)} className="pl-10 mt-1 w-full rounded border border-zinc-300 dark:border-zinc-700 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-200 text-sm placeholder-zinc-400 dark:placeholder-zinc-500 py-2 focus:outline-none focus:border-blue-500" required >
-                                <option value="">Pilih anggota</option>
-                                {currentWorkspace?.members
-                                    .filter((member) => !projectMembersEmails.includes(member.user.email))
-                                    .map((member) => (
-                                        <option key={member.user.id} value={member.user.email}> {member.user.email} </option>
-                                    ))}
-                            </select>
-                        </div>
-                    </div>
+                <form onSubmit={handleSubmit} className="p-5 space-y-4">
+                    {candidates.length === 0 ? (
+                        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                            Semua anggota workspace sudah ada di project ini. Undang orang baru lewat halaman <span className="font-medium">Tim</span> dulu.
+                        </p>
+                    ) : (
+                        <ul className="max-h-72 overflow-y-auto -mx-2">
+                            {candidates.map((m) => (
+                                <li key={m.userId}>
+                                    <label className={`flex items-center gap-3 px-2 py-2 rounded-md cursor-pointer ${email === m.user.email ? "bg-zinc-200/70 dark:bg-zinc-800" : "hover:bg-zinc-100 dark:hover:bg-zinc-900"}`}>
+                                        <input type="radio" name="member" value={m.user.email} checked={email === m.user.email} onChange={() => setEmail(m.user.email)} className="sr-only" />
+                                        {m.user.image ? <img src={m.user.image} alt="" className="size-7 rounded-full" /> : <span className="size-7 rounded-full bg-zinc-200 dark:bg-zinc-700" />}
+                                        <span className="min-w-0">
+                                            <span className="block text-sm truncate">{m.user.name}</span>
+                                            <span className="block text-xs text-zinc-500 truncate">{m.user.email}</span>
+                                        </span>
+                                    </label>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
 
-                    {/* Footer */}
-                    <div className="flex justify-end gap-3 pt-2">
-                        <button type="button" onClick={() => setIsDialogOpen(false)} className="px-5 py-2 text-sm rounded border border-zinc-300 dark:border-zinc-700 text-zinc-900 dark:text-zinc-200 hover:bg-zinc-200 dark:hover:bg-zinc-800 transition" >
-                            Cancel
-                        </button>
-                        <button type="submit" disabled={isAdding || !currentWorkspace} className="px-5 py-2 text-sm rounded bg-gradient-to-br from-blue-500 to-blue-600 hover:opacity-90 text-white disabled:opacity-50 transition" >
-                            {isAdding ? "Menambahkan..." : "Tambahkan Anggota"}
+                    <div className="flex justify-end gap-2 pt-1">
+                        <button type="button" onClick={() => setIsDialogOpen(false)} className="h-9 px-4 rounded-full text-sm hover:bg-zinc-200/70 dark:hover:bg-zinc-800">Batal</button>
+                        <button type="submit" disabled={isAdding || !email} className="h-9 px-5 rounded-full text-sm font-medium bg-blue-500 hover:bg-blue-600 text-white disabled:opacity-40">
+                            {isAdding ? "Menambahkan..." : "Tambahkan"}
                         </button>
                     </div>
                 </form>

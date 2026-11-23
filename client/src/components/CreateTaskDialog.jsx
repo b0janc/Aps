@@ -1,149 +1,151 @@
-import { useState } from "react";
-import { Calendar as CalendarIcon } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { X } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
-import { format } from "date-fns";
-import api from "../configs/api";
+import { useAuth, useUser } from "@clerk/clerk-react";
 import toast from "react-hot-toast";
-import {addTask} from "../features/workspaceSlice";
-import { useAuth } from "@clerk/clerk-react";
+import api from "../configs/api";
+import { addTask } from "../features/workspaceSlice";
+import { PRIORITY, TASK_STATUS, TASK_STATUS_ORDER, TASK_TYPE, apiError, authHeader } from "../lib/taskMeta";
 
-export default function CreateTaskDialog({ showCreateTask, setShowCreateTask, projectId }) {
+const fieldClass =
+    "w-full h-9 rounded-md bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 px-3 text-sm text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-900 dark:focus:border-zinc-400";
+const labelClass = "block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5";
 
-    const {getToken} = useAuth();
+const emptyForm = (userId, status = "TODO") => ({
+    title: "",
+    description: "",
+    type: "TASK",
+    status,
+    priority: "MEDIUM",
+    assigneeId: userId || "",
+    due_date: "",
+});
+
+export default function CreateTaskDialog({ showCreateTask, setShowCreateTask, projectId, defaultStatus }) {
+    const { getToken } = useAuth();
+    const { user } = useUser();
     const dispatch = useDispatch();
+    const titleRef = useRef(null);
 
     const currentWorkspace = useSelector((state) => state.workspace?.currentWorkspace || null);
     const project = currentWorkspace?.projects.find((p) => p.id === projectId);
-    const teamMembers = project?.members || [];
+
+    // Anyone in the project can be assigned; the team lead is always in that list.
+    const assignees = useMemo(() => {
+        const map = new Map();
+        (project?.members || []).forEach((m) => m.user && map.set(m.user.id, m.user));
+        const lead = currentWorkspace?.members?.find((m) => m.userId === project?.team_lead)?.user;
+        if (lead) map.set(lead.id, lead);
+        return [...map.values()];
+    }, [project, currentWorkspace]);
 
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [formData, setFormData] = useState({
-        title: "",
-        description: "",
-        type: "TASK",
-        status: "PLANNING",
-        priority: "MEDIUM",
-        assigneeId: "",
-        due_date: "",
-    });
+    const [formData, setFormData] = useState(emptyForm(user?.id, defaultStatus));
+
+    useEffect(() => {
+        if (showCreateTask) {
+            setFormData(emptyForm(assignees.some((a) => a.id === user?.id) ? user.id : assignees[0]?.id, defaultStatus));
+            setTimeout(() => titleRef.current?.focus(), 0);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [showCreateTask]);
+
+    useEffect(() => {
+        if (!showCreateTask) return;
+        const onKey = (e) => e.key === "Escape" && setShowCreateTask(false);
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, [showCreateTask, setShowCreateTask]);
+
+    const set = (key) => (e) => setFormData((prev) => ({ ...prev, [key]: e.target.value }));
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (!formData.title.trim()) return toast.error("Judul tugas wajib diisi");
         setIsSubmitting(true);
         try {
-            const {data} = await api.post('/api/tasks', {...formData, workspaceId: currentWorkspace.id, projectId},{headers: 
-                { Authorization: `Bearer ${await getToken()}`}})
-                setShowCreateTask(false);
-                setFormData({
-                    title: "",
-                    description: "",
-                    type: "TASK",
-                    status: "PLANNING",
-                    priority: "MEDIUM",
-                    assigneeId: "",
-                    due_date: "",
-                })
-                toast.success(data.message)
-                dispatch(addTask(data.task))
+            const { data } = await api.post("/api/tasks", { ...formData, projectId }, await authHeader(getToken));
+            dispatch(addTask({ task: data.task, progress: data.progress }));
+            toast.success(data.message);
+            setShowCreateTask(false);
         } catch (error) {
-            toast.error(error.response?.data?.message || error.message);
-        } finally{
+            toast.error(apiError(error));
+        } finally {
             setIsSubmitting(false);
         }
-
-
     };
 
-    return showCreateTask ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 dark:bg-black/60 backdrop-blur">
-            <div className="bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-800 rounded-lg shadow-lg w-full max-w-md p-6 text-zinc-900 dark:text-white">
-                <h2 className="text-xl font-bold mb-4">Buat Tugas Baru</h2>
+    if (!showCreateTask) return null;
 
-                <form onSubmit={handleSubmit} className="space-y-4">
-                    {/* Title */}
-                    <div className="space-y-1">
-                        <label htmlFor="title" className="text-sm font-medium">Judul</label>
-                        <input value={formData.title} onChange={(e) => setFormData({ ...formData, title: e.target.value })} placeholder="Task title" className="w-full rounded dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 px-3 py-2 text-zinc-900 dark:text-zinc-200 text-sm mt-1 focus:outline-none focus:ring-2 focus:ring-blue-500" required />
+    return (
+        <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-4 bg-zinc-950/40 overflow-y-auto" onMouseDown={(e) => e.target === e.currentTarget && setShowCreateTask(false)}>
+            <div role="dialog" aria-modal="true" aria-labelledby="create-task-title" className="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-lg shadow-xl w-full max-w-lg text-zinc-900 dark:text-zinc-100">
+                <div className="flex items-center justify-between px-5 h-14 border-b border-zinc-200 dark:border-zinc-800">
+                    <div>
+                        <h2 id="create-task-title" className="text-lg font-semibold leading-tight">Tugas baru</h2>
+                        {project && <p className="text-xs text-zinc-500">{project.name}</p>}
+                    </div>
+                    <button onClick={() => setShowCreateTask(false)} className="p-1.5 rounded-md text-zinc-500 hover:bg-zinc-200/70 dark:hover:bg-zinc-800" aria-label="Tutup">
+                        <X className="size-4" />
+                    </button>
+                </div>
+
+                <form onSubmit={handleSubmit} className="p-5 space-y-4">
+                    <div>
+                        <label htmlFor="task-title" className={labelClass}>Judul</label>
+                        <input id="task-title" ref={titleRef} value={formData.title} onChange={set("title")} placeholder="mis. Perbaiki struk yang terpotong" maxLength={200} className={fieldClass} required />
                     </div>
 
-                    {/* Description */}
-                    <div className="space-y-1">
-                        <label htmlFor="description" className="text-sm font-medium">Deskripsi</label>
-                        <textarea value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} placeholder="Describe the task" className="w-full rounded dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 px-3 py-2 text-zinc-900 dark:text-zinc-200 text-sm mt-1 h-24 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                    <div>
+                        <label htmlFor="task-desc" className={labelClass}>Deskripsi <span className="text-zinc-400 font-normal">(opsional)</span></label>
+                        <textarea id="task-desc" value={formData.description} onChange={set("description")} placeholder="Apa yang harus selesai, dan bagaimana tahu sudah selesai?" className={`${fieldClass} h-24 py-2 resize-none`} />
                     </div>
 
-                    {/* Type & Priority */}
                     <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-1">
-                            <label className="text-sm font-medium">Tipe</label>
-                            <select value={formData.type} onChange={(e) => setFormData({ ...formData, type: e.target.value })} className="w-full rounded dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 px-3 py-2 text-zinc-900 dark:text-zinc-200 text-sm mt-1" >
-                                <option value="BUG">Bug</option>
-                                <option value="FEATURE">Fitur</option>
-                                <option value="TASK">Tugas</option>
-                                <option value="IMPROVEMENT">Peningkatan</option>
-                                <option value="OTHER">Lainnya</option>
+                        <div>
+                            <label className={labelClass}>Tipe</label>
+                            <select value={formData.type} onChange={set("type")} className={fieldClass}>
+                                {Object.entries(TASK_TYPE).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
                             </select>
                         </div>
-
-                        <div className="space-y-1">
-                            <label className="text-sm font-medium">Prioritas</label>
-                            <select value={formData.priority} onChange={(e) => setFormData({ ...formData, priority: e.target.value })} className="w-full rounded dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 px-3 py-2 text-zinc-900 dark:text-zinc-200 text-sm mt-1"                             >
-                                <option value="LOW">Rendah</option>
-                                <option value="MEDIUM">Sedang</option>
-                                <option value="HIGH">Tinggi</option>
+                        <div>
+                            <label className={labelClass}>Prioritas</label>
+                            <select value={formData.priority} onChange={set("priority")} className={fieldClass}>
+                                {Object.entries(PRIORITY).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
                             </select>
                         </div>
-                    </div>
-
-                    {/* Assignee and Status */}
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-1">
-                            <label className="text-sm font-medium">Penugasan</label>
-                            <select value={formData.assigneeId} onChange={(e) => setFormData({ ...formData, assigneeId: e.target.value })} className="w-full rounded dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 px-3 py-2 text-zinc-900 dark:text-zinc-200 text-sm mt-1" >
-                                <option value="">Belum ditetapkan</option>
-                                {teamMembers.map((member) => (
-                                    <option key={member?.user.id} value={member?.user.id}>
-                                        {member?.user.email}
-                                    </option>
+                        <div>
+                            <label className={labelClass}>Penanggung jawab</label>
+                            <select value={formData.assigneeId} onChange={set("assigneeId")} className={fieldClass}>
+                                {assignees.length === 0 && <option value="">Saya sendiri</option>}
+                                {assignees.map((a) => (
+                                    <option key={a.id} value={a.id}>{a.id === user?.id ? `${a.name} (saya)` : a.name}</option>
                                 ))}
                             </select>
                         </div>
-
-                        <div className="space-y-1">
-                            <label className="text-sm font-medium">Status</label>
-                            <select value={formData.status} onChange={(e) => setFormData({ ...formData, status: e.target.value })} className="w-full rounded dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 px-3 py-2 text-zinc-900 dark:text-zinc-200 text-sm mt-1" >
-                                <option value="TODO">Planing</option>
-                                <option value="IN_PROGRESS">Sedang Berlangsung</option>
-                                <option value="DONE">Selesai</option>
+                        <div>
+                            <label className={labelClass}>Status</label>
+                            <select value={formData.status} onChange={set("status")} className={fieldClass}>
+                                {TASK_STATUS_ORDER.map((s) => <option key={s} value={s}>{TASK_STATUS[s].label}</option>)}
                             </select>
                         </div>
                     </div>
 
-                    {/* Due Date */}
-                    <div className="space-y-1">
-                        <label className="text-sm font-medium">Tenggat Waktu</label>
-                        <div className="flex items-center gap-2">
-                            <CalendarIcon className="size-5 text-zinc-500 dark:text-zinc-400" />
-                            <input type="date" value={formData.due_date} onChange={(e) => setFormData({ ...formData, due_date: e.target.value })} min={new Date().toISOString().split('T')[0]} className="w-full rounded dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 px-3 py-2 text-zinc-900 dark:text-zinc-200 text-sm mt-1" />
-                        </div>
-                        {formData.due_date && (
-                            <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                                {format(new Date(formData.due_date), "PPP")}
-                            </p>
-                        )}
+                    <div>
+                        <label htmlFor="task-due" className={labelClass}>Tenggat <span className="text-zinc-400 font-normal">(opsional)</span></label>
+                        <input id="task-due" type="date" value={formData.due_date} onChange={set("due_date")} className={fieldClass} />
                     </div>
 
-                    {/* Footer */}
                     <div className="flex justify-end gap-2 pt-2">
-                        <button type="button" onClick={() => setShowCreateTask(false)} className="rounded border border-zinc-300 dark:border-zinc-700 px-5 py-2 text-sm hover:bg-zinc-100 dark:hover:bg-zinc-800 transition" >
-                            Cancel
+                        <button type="button" onClick={() => setShowCreateTask(false)} className="h-9 px-4 rounded-full text-sm text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-zinc-800">
+                            Batal
                         </button>
-                        <button type="submit" disabled={isSubmitting} className="rounded px-5 py-2 text-sm bg-gradient-to-br from-blue-500 to-blue-600 hover:opacity-90 text-white dark:text-zinc-200 transition" >
-                            {isSubmitting ? "Membuat..." : "Buat Tugas"}
+                        <button type="submit" disabled={isSubmitting} className="h-9 px-5 rounded-full text-sm font-medium bg-blue-500 hover:bg-blue-600 text-white disabled:opacity-60">
+                            {isSubmitting ? "Menyimpan..." : "Buat tugas"}
                         </button>
                     </div>
                 </form>
             </div>
         </div>
-    ) : null;
+    );
 }

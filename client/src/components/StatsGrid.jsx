@@ -1,6 +1,6 @@
-import { FolderOpen, CheckCircle, ListTodo, AlertOctagon, TrendingUp } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
+import { useUser } from "@clerk/clerk-react";
 
 export default function StatsGrid() {
     const currentWorkspace = useSelector(
@@ -9,7 +9,7 @@ export default function StatsGrid() {
 
     // Dapatkan user yang sedang login untuk filter "Tugas Saya" yang akurat
     // Asumsi: state user ada di auth slice. Jika tidak, sesuaikan.
-    const currentUser = useSelector((state) => state?.auth?.user || null); 
+    const { user: currentUser } = useUser();
 
     const [stats, setStats] = useState({
         totalProjects: 0,
@@ -19,47 +19,19 @@ export default function StatsGrid() {
     });
 
     const statCards = [
-        {
-            icon: FolderOpen,
-            label: "Total Project",
-            value: stats.totalProjects,
-            desc: "Project aktif saat ini",
-            color: "blue",
-            bgClass: "bg-blue-500/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400",
-        },
-        {
-            icon: CheckCircle,
-            label: "Project Selesai",
-            value: stats.completedProjects,
-            desc: "Terselesaikan dengan baik",
-            color: "emerald",
-            bgClass: "bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400",
-        },
-        {
-            icon: ListTodo,
-            label: "Tugas Saya",
-            value: stats.myTasks,
-            desc: "Ditugaskan kepada Anda",
-            color: "violet",
-            bgClass: "bg-violet-500/10 text-violet-600 dark:bg-violet-500/20 dark:text-violet-400",
-        },
-        {
-            icon: AlertOctagon,
-            label: "Tugas Terlambat",
-            value: stats.overdueTasks,
-            desc: "Perlu perhatian segera",
-            color: "amber",
-            bgClass: "bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400",
-        },
+        { label: "Project", value: stats.totalProjects, desc: "di workspace ini" },
+        { label: "Selesai", value: stats.completedProjects, desc: "project ditutup" },
+        { label: "Tugas saya", value: stats.myTasks, desc: "ditugaskan ke kamu" },
+        { label: "Terlambat", value: stats.overdueTasks, desc: stats.overdueTasks > 0 ? "lewat tenggat, belum selesai" : "tidak ada yang lewat tenggat", alert: stats.overdueTasks > 0 },
     ];
 
     useEffect(() => {
         if (currentWorkspace) {
             const projects = currentWorkspace.projects || [];
-            
+
             // Hitung statistik
             const total = projects.length;
-            
+
             // Hitung Project Selesai (Berdasarkan Status Project)
             const completed = projects.filter(
                 (p) => p.status === "COMPLETED" || p.status === "DONE"
@@ -70,8 +42,7 @@ export default function StatsGrid() {
             const myTasksCount = projects.reduce((acc, project) => {
                 const tasks = project.tasks || [];
                 // Fallback: jika currentUser null, pakai owner workspace (seperti kode lama)
-                const targetEmail = currentUser?.email || currentWorkspace.owner.email;
-                return acc + tasks.filter((t) => t.assignee?.email === targetEmail).length;
+                return acc + tasks.filter((t) => t.assigneeId === currentUser?.id && t.status !== "DONE").length;
             }, 0);
 
             // Hitung Tugas Terlambat
@@ -94,39 +65,22 @@ export default function StatsGrid() {
     }, [currentWorkspace, currentUser]);
 
     return (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <dl className="grid grid-cols-2 lg:grid-cols-4 border-y border-zinc-900/90 dark:border-zinc-700">
             {statCards.map((item, index) => (
-                <div 
-                    key={index} 
-                    className="group bg-white dark:bg-zinc-900 rounded-2xl p-5 border border-gray-100 dark:border-zinc-800 shadow-sm hover:shadow-md transition-all duration-300 hover:-translate-y-1"
+                <div
+                    key={item.label}
+                    className={`py-5 pr-4 ${index > 0 ? "lg:pl-6 lg:border-l" : ""} ${index % 2 === 1 ? "pl-4 border-l lg:pl-6" : ""} ${index > 1 ? "border-t lg:border-t-0" : ""} border-zinc-200 dark:border-zinc-800`}
                 >
-                    <div className="flex justify-between items-start mb-4">
-                        {/* Icon Container */}
-                        <div className={`p-3 rounded-xl ${item.bgClass} transition-transform group-hover:scale-110`}>
-                            <item.icon size={22} className="stroke-[2.5px]" />
-                        </div>
-                        
-                        {/* Opsional: Trend Icon (Hiasan visual) */}
-                        <div className="opacity-0 group-hover:opacity-100 transition-opacity text-gray-300 dark:text-zinc-600">
-                             <TrendingUp size={16} />
-                        </div>
-                    </div>
-
-                    <div>
-                        <h4 className="text-sm font-medium text-gray-500 dark:text-zinc-400 mb-1">
-                            {item.label}
-                        </h4>
-                        <div className="flex items-baseline gap-2">
-                            <span className="text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">
-                                {item.value}
-                            </span>
-                        </div>
-                        <p className="text-xs text-gray-400 dark:text-zinc-500 mt-2 font-medium">
-                            {item.desc}
-                        </p>
-                    </div>
+                    <dt className="eyebrow flex items-center gap-2">
+                        {item.alert && <span className="size-1.5 rounded-full bg-red-500" />}
+                        {item.label}
+                    </dt>
+                    <dd className={`num text-4xl sm:text-5xl font-medium tracking-tight mt-3 ${item.alert ? "text-red-600 dark:text-red-400" : "text-zinc-900 dark:text-zinc-50"}`}>
+                        {String(item.value).padStart(2, "0")}
+                    </dd>
+                    <dd className="text-xs text-zinc-500 dark:text-zinc-400 mt-1.5">{item.desc}</dd>
                 </div>
             ))}
-        </div>
+        </dl>
     );
 }

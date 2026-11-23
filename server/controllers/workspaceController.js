@@ -15,8 +15,10 @@ export const getUserWorkspaces = async (req, res) => {
       include: {
         members: { include: { user: true } },
         projects: {
+          orderBy: { createdAt: "desc" },
           include: {
             tasks: {
+              orderBy: { createdAt: "desc" },
               include: { assignee: true, comments: { include: { user: true } } },
             },
             members: { include: { user: true } },
@@ -99,8 +101,16 @@ export const addMember = async (req, res) => {
 // 🎯 NEW FUNCTION TO FIX THE 404 ERROR
 export const getWorkspaceMembers = async (req, res) => {
   try {
-    // Get the workspace ID from the URL parameter
     const { workspaceId } = req.params;
+    const { userId } = await req.auth();
+
+    // Only members of this workspace may list its members.
+    const membership = await prisma.workspaceMember.findUnique({
+      where: { userId_workspaceId: { userId, workspaceId } },
+    });
+    if (!membership) {
+      return res.status(403).json({ message: "Kamu bukan anggota workspace ini" });
+    }
 
     // Find the workspace and include its members
     const workspace = await prisma.workspace.findUnique({

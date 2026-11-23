@@ -6,7 +6,7 @@ import ProjectCard from "../components/ProjectCard";
 import CreateProjectDialog from "../components/CreateProjectDialog";
 
 export default function Projects() {
-    
+
     const projects = useSelector(
         (state) => state?.workspace?.currentWorkspace?.projects || []
     );
@@ -48,73 +48,73 @@ export default function Projects() {
     }, [projects, searchTerm, filters]);
 
     return (
-        <div className="min-h-screen bg-gray-50/50 dark:bg-black/5 p-4 md:p-8">
+        <div>
             <div className="max-w-7xl mx-auto space-y-8">
-                
+
                 {/* --- HEADER SECTION --- */}
-                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 border-b border-gray-200 dark:border-zinc-800 pb-6">
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 pb-2">
                     <div>
-                        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-zinc-100 tracking-tight mb-1"> 
-                            Daftar Project 
+                        <h1 className="text-3xl sm:text-[40px] leading-[1.05] font-semibold text-zinc-900 dark:text-zinc-50 mb-2">
+                            Project
                         </h1>
-                        <p className="text-gray-500 dark:text-zinc-400 text-sm"> 
-                            Kelola, pantau, dan atur semua proyek tim Anda di sini.
+                        <p className="text-gray-500 dark:text-zinc-400 text-sm">
+                            Semua project di workspace ini, terbaru di atas.
                         </p>
                     </div>
-                    
-                    <button 
-                        onClick={() => setIsDialogOpen(true)} 
-                        className="group flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-xl shadow-lg shadow-blue-600/20 transition-all hover:-translate-y-0.5"
+
+                    <button
+                        onClick={() => setIsDialogOpen(true)}
+                        className="group flex items-center gap-2 pl-3 pr-4 h-10 bg-zinc-900 text-zinc-50 dark:bg-zinc-100 dark:text-zinc-900 text-sm font-medium rounded-full hover:bg-blue-500 hover:text-white dark:hover:bg-blue-500 dark:hover:text-white"
                     >
-                        <Plus className="size-4 group-hover:rotate-90 transition-transform" strokeWidth={2} /> 
+                        <Plus className="size-4" strokeWidth={2} />
                         Project Baru
                     </button>
-                    
+
                     <CreateProjectDialog isDialogOpen={isDialogOpen} setIsDialogOpen={setIsDialogOpen} />
                 </div>
 
                 {/* --- FILTERS & SEARCH BAR --- */}
                 <div className="flex flex-col md:flex-row gap-4 justify-between">
-                    
+
                     {/* Search Input */}
                     <div className="relative w-full md:max-w-md group">
-                        <div className="absolute left-3 top-1/2 -translate-y-1/2 bg-gray-100 dark:bg-zinc-800 p-1.5 rounded-lg text-gray-400 group-focus-within:text-blue-500 transition-colors">
+                        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400">
                              <Search className="size-4" strokeWidth={1.5} />
                         </div>
-                        <input 
-                            onChange={(e) => setSearchTerm(e.target.value)} 
-                            value={searchTerm} 
+                        <input
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            value={searchTerm}
                             className="
-                                w-full pl-12 pr-4 py-3 
-                                bg-white dark:bg-zinc-900 
-                                border border-gray-200 dark:border-zinc-800 
-                                rounded-xl 
-                                text-sm text-gray-900 dark:text-white 
-                                placeholder-gray-400 
-                                focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 
-                                shadow-sm transition-all
-                            " 
-                            placeholder="Cari nama project..." 
+                                w-full pl-9 pr-4 h-10
+                                bg-white dark:bg-zinc-900
+                                border border-gray-200 dark:border-zinc-800
+                                rounded-md
+                                text-sm text-gray-900 dark:text-white
+                                placeholder-gray-400
+                                focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-400
+                                transition-colors duration-150
+                            "
+                            placeholder="Cari nama project..."
                         />
                     </div>
 
                     {/* Dropdowns */}
                     <div className="flex flex-col sm:flex-row gap-3">
-                        
+
                         {/* Status Filter */}
                         <div className="relative">
                             <Filter className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-gray-500 pointer-events-none" strokeWidth={1.5} />
-                            <select 
-                                value={filters.status} 
-                                onChange={(e) => setFilters({ ...filters, status: e.target.value })} 
+                            <select
+                                value={filters.status}
+                                onChange={(e) => setFilters({ ...filters, status: e.target.value })}
                                 className="
-                                    w-full sm:w-auto pl-10 pr-8 py-3 
-                                    bg-white dark:bg-zinc-900 
-                                    border border-gray-200 dark:border-zinc-800 
-                                    rounded-xl 
+                                    w-full sm:w-auto pl-10 pr-8 h-10
+                                    bg-white dark:bg-zinc-900
+                                    border border-gray-200 dark:border-zinc-800
+                                    rounded-md
                                     text-gray-700 dark:text-zinc-300 text-sm font-medium
-                                    focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500
-                                    shadow-sm cursor-pointer appearance-none
+                                    focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-400
+                                    cursor-pointer appearance-none
                                 "
                             >
                                 <option value="ALL">Semua Status</option>
@@ -129,17 +129,17 @@ export default function Projects() {
                         {/* Priority Filter */}
                         <div className="relative">
                             <SlidersHorizontal className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-gray-500 pointer-events-none" strokeWidth={1.5} />
-                            <select 
-                                value={filters.priority} 
-                                onChange={(e) => setFilters({ ...filters, priority: e.target.value })} 
+                            <select
+                                value={filters.priority}
+                                onChange={(e) => setFilters({ ...filters, priority: e.target.value })}
                                 className="
-                                    w-full sm:w-auto pl-10 pr-8 py-3 
-                                    bg-white dark:bg-zinc-900 
-                                    border border-gray-200 dark:border-zinc-800 
-                                    rounded-xl 
+                                    w-full sm:w-auto pl-10 pr-8 h-10
+                                    bg-white dark:bg-zinc-900
+                                    border border-gray-200 dark:border-zinc-800
+                                    rounded-md
                                     text-gray-700 dark:text-zinc-300 text-sm font-medium
-                                    focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500
-                                    shadow-sm cursor-pointer appearance-none
+                                    focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-400
+                                    cursor-pointer appearance-none
                                 "
                             >
                                 <option value="ALL">Semua Prioritas</option>
@@ -163,14 +163,14 @@ export default function Projects() {
                                 Tidak ada project ditemukan
                             </h3>
                             <p className="text-gray-500 dark:text-zinc-400 max-w-sm mb-6 text-sm">
-                                {searchTerm 
-                                    ? `Tidak ada hasil pencarian untuk "${searchTerm}". Coba kata kunci lain.` 
+                                {searchTerm
+                                    ? `Tidak ada hasil pencarian untuk "${searchTerm}". Coba kata kunci lain.`
                                     : "Mulai kolaborasi dengan tim Anda dengan membuat project baru sekarang."
                                 }
                             </p>
-                            <button 
-                                onClick={() => setIsDialogOpen(true)} 
-                                className="flex items-center gap-2 bg-white dark:bg-zinc-800 text-gray-700 dark:text-zinc-200 border border-gray-200 dark:border-zinc-700 px-5 py-2.5 rounded-xl text-sm font-medium hover:bg-gray-50 dark:hover:bg-zinc-700 transition shadow-sm"
+                            <button
+                                onClick={() => setIsDialogOpen(true)}
+                                className="flex items-center gap-2 bg-white dark:bg-zinc-800 text-gray-700 dark:text-zinc-200 border border-gray-200 dark:border-zinc-700 px-5 py-2.5 rounded-md text-sm font-medium hover:bg-gray-50 dark:hover:bg-zinc-700 transition"
                             >
                                 <Plus className="size-4" strokeWidth={1.5} />
                                 Buat Project Baru
