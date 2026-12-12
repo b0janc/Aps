@@ -68,7 +68,7 @@ const LandingPage = () => {
 
           <Link
             to="/sign-up"
-            className="hidden md:inline-flex items-center h-9 px-4 text-sm font-medium bg-zinc-900 text-zinc-50 rounded-full hover:bg-blue-500"
+            className="hidden md:inline-flex items-center h-9 px-4 text-sm font-semibold bg-blue-500 text-white rounded-full hover:bg-blue-600 transition-colors shadow-md shadow-blue-500/20"
           >
             Coba gratis
           </Link>
@@ -90,7 +90,7 @@ const LandingPage = () => {
               <Link to="/sign-in" className="py-2 text-sm text-zinc-600">Masuk</Link>
               <Link
                 to="/sign-up"
-                className="mt-2 text-center py-2.5 bg-zinc-900 text-zinc-50 rounded-full text-sm font-medium"
+                className="mt-2 text-center py-2.5 bg-blue-500 text-white rounded-full text-sm font-semibold shadow-md shadow-blue-500/20"
               >
                 Coba gratis
               </Link>
@@ -113,7 +113,7 @@ const LandingPage = () => {
               <br />
               tanpa <span className="relative whitespace-nowrap">
                 <span className="relative z-10">spreadsheet</span>
-                <span className="absolute left-0 right-0 bottom-[0.08em] h-[0.16em] bg-blue-500 -z-0" />
+                <span className="absolute left-0 right-0 bottom-[0.08em] h-[0.16em] brand-gradient -z-0" />
               </span>.
             </h1>
 
@@ -125,7 +125,7 @@ const LandingPage = () => {
             <div className="flex flex-wrap items-center gap-6">
               <Link
                 to="/sign-up"
-                className="group inline-flex items-center gap-2 h-12 pl-6 pr-5 bg-blue-500 text-white rounded-full text-[15px] font-medium hover:bg-zinc-900"
+                className="group inline-flex items-center gap-2 h-12 pl-6 pr-5 brand-gradient text-white rounded-full text-[15px] font-semibold shadow-lg shadow-blue-500/25 hover:brightness-105 transition"
               >
                 Buat workspace
                 <ArrowRight size={16} className="group-hover:translate-x-0.5 transition-transform duration-150" />
@@ -204,18 +204,18 @@ const LandingPage = () => {
 
       {/* ───────────── CTA ───────────── */}
       <section className="px-5 sm:px-6 pb-20 md:pb-28">
-        <div className="max-w-6xl mx-auto bg-blue-500 text-white rounded-lg px-6 sm:px-12 py-14 md:py-16 flex flex-col md:flex-row md:items-end justify-between gap-8">
+        <div className="max-w-6xl mx-auto brand-gradient text-white rounded-2xl px-6 sm:px-12 py-14 md:py-16 flex flex-col md:flex-row md:items-end justify-between gap-8 shadow-xl shadow-blue-500/20">
           <div>
             <h2 className="text-4xl md:text-5xl font-semibold leading-[1.02] tracking-[-0.035em]">
               Coba OnTask hari ini.
             </h2>
-            <p className="text-blue-100 mt-4 max-w-md">
+            <p className="text-white/80 mt-4 max-w-md">
               Gratis untuk tim hingga 10 orang. Setup dua menit, tanpa kartu kredit.
             </p>
           </div>
           <Link
             to="/sign-up"
-            className="group self-start md:self-auto inline-flex items-center gap-2 h-12 pl-6 pr-5 bg-zinc-50 text-zinc-900 rounded-full text-[15px] font-medium hover:bg-zinc-900 hover:text-white"
+            className="group self-start md:self-auto inline-flex items-center gap-2 h-12 pl-6 pr-5 bg-white text-zinc-900 rounded-full text-[15px] font-semibold hover:bg-zinc-900 hover:text-white transition-colors"
           >
             Mulai sekarang
             <ArrowRight size={16} className="group-hover:translate-x-0.5 transition-transform duration-150" />
@@ -242,7 +242,7 @@ function Logo({ small }) {
   return (
     <Link to="/" className="flex items-center gap-2">
       <span className={`${small ? 'size-5' : 'size-6'} rounded-full border-[3px] border-zinc-900 relative`}>
-        <span className="absolute -right-1 -top-1 size-2 rounded-full bg-blue-500" />
+        <span className="absolute -right-1 -top-1 size-2 rounded-full brand-gradient" />
       </span>
       <span className={`font-display ${small ? 'text-sm' : 'text-lg'} font-semibold tracking-tight`}>OnTask</span>
     </Link>
@@ -255,7 +255,7 @@ function TaskPanel() {
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.7, delay: 0.15, ease: EASE }}
-      className="bg-white border border-zinc-900 rounded-lg overflow-hidden shadow-[6px_6px_0_0_var(--color-zinc-900)]"
+      className="bg-white border border-zinc-200 rounded-xl overflow-hidden shadow-2xl shadow-zinc-900/10"
     >
       <div className="flex items-center justify-between px-5 h-12 border-b border-zinc-200">
         <span className="text-sm font-semibold">Redesign aplikasi kasir</span>
