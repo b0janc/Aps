@@ -1,319 +1,302 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useUser } from '@clerk/clerk-react';
-// eslint-disable-next-line no-unused-vars -- used as <motion.div>
-import { motion } from 'framer-motion';
-import { ArrowRight, Menu, X } from 'lucide-react';
+import { ArrowRight, Menu, X, Check } from 'lucide-react';
 
-const EASE = [0.16, 1, 0.3, 1];
+const focusRing =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2';
 
-const FEATURES = [
+const primaryButton = `inline-flex items-center gap-2 rounded-md bg-brand px-4 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-dark motion-reduce:transition-none ${focusRing}`;
+
+const quietLink = `inline-flex items-center rounded-sm text-sm font-medium text-ink transition-colors duration-150 hover:text-brand motion-reduce:transition-none ${focusRing}`;
+
+const navLink = `rounded-sm text-sm text-muted transition-colors duration-150 hover:text-ink motion-reduce:transition-none ${focusRing}`;
+
+const features = [
+  {
+    title: 'Papan kanban',
+    desc: 'Kolom kustom, drag-and-drop, dan batas WIP. Alur kerja mengikuti tim, bukan sebaliknya.',
+  },
+  {
+    title: 'Tugas terstruktur',
+    desc: 'Sub-tugas, tenggat, prioritas, dan lampiran. Konteks tugas tetap di satu tempat.',
+  },
+  {
+    title: 'Laporan progres',
+    desc: 'Velocity mingguan, tugas terlewat, dan beban per anggota yang bisa ditindaklanjuti.',
+  },
+];
+
+const steps = [
   {
     n: '01',
-    title: 'Papan kanban',
-    desc: 'Kolom To do, Dikerjakan, Selesai. Geser kartu, status ikut berubah, semua anggota langsung melihatnya.',
-    detail: 'TODO → IN_PROGRESS → DONE',
+    title: 'Buat workspace',
+    desc: 'Daftar dengan email atau akun Google.',
   },
   {
     n: '02',
-    title: 'Tugas terstruktur',
-    desc: 'Tipe, prioritas, tenggat, penanggung jawab, dan komentar. Konteks tugas tidak tercecer di chat.',
-    detail: 'bug · fitur · perbaikan',
+    title: 'Undang tim',
+    desc: 'Bagikan link undangan. Anggota langsung bisa bergabung.',
   },
   {
     n: '03',
-    title: 'Laporan progres',
-    desc: 'Grafik status, tugas terlambat, dan beban per anggota per project. Kelihatan siapa yang kewalahan.',
-    detail: 'analitik + kalender',
+    title: 'Pindahkan backlog',
+    desc: 'Import dari Trello atau CSV, atau buat tugas satu per satu.',
   },
 ];
 
-const STEPS = [
-  { n: '1', title: 'Buat workspace', desc: 'Daftar dengan email atau Google. Tanpa kartu kredit.' },
-  { n: '2', title: 'Undang tim', desc: 'Kirim undangan via email. Anggota langsung masuk ke workspace yang sama.' },
-  { n: '3', title: 'Buat project', desc: 'Tambahkan tugas, tentukan tenggat, dan bagi ke anggota.' },
+const sampleTasks = [
+  { title: 'Setup CI/CD pipeline', tag: 'devops', date: '8 Okt', done: true },
+  { title: 'User testing Q3', tag: 'riset', date: '5 Okt', done: true },
+  { title: 'Redesign onboarding flow', tag: 'design', date: '12 Okt' },
+  { title: 'API rate limiting', tag: 'backend', date: '14 Okt', active: true },
+  { title: 'Notifikasi email', tag: 'feature', date: '18 Okt' },
 ];
+
+function Mark({ className = 'h-6 w-6' }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={`${className} shrink-0 text-brand`}>
+      <rect x="3" y="4" width="18" height="3" rx="1.5" fill="currentColor" />
+      <rect x="3" y="10.5" width="12" height="3" rx="1.5" fill="currentColor" opacity="0.55" />
+      <rect x="3" y="17" width="7" height="3" rx="1.5" fill="currentColor" opacity="0.35" />
+    </svg>
+  );
+}
+
+function TaskPreview() {
+  return (
+    <figure data-sample="true" className="w-full">
+      <div className="overflow-hidden rounded-2xl border border-line glass-strong">
+        <div className="flex items-center justify-between border-b border-line px-5 py-3">
+          <div className="flex items-center gap-2.5">
+            <Mark className="h-5 w-5" />
+            <span className="text-sm font-semibold text-ink">Q4 Design Sprint</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true" />
+            <span className="text-xs text-muted">aktif</span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-4 border-b border-line px-5 py-4">
+          <span className="text-xs text-muted">Progres</span>
+          <div className="h-1 flex-1 overflow-hidden rounded-full bg-line" aria-hidden="true">
+            <div className="h-full rounded-full bg-brand transition-all duration-700 ease-[cubic-bezier(0.34,1.56,0.64,1)]" style={{ width: '72%' }} />
+          </div>
+          <span className="text-xs font-semibold text-ink">72%</span>
+        </div>
+
+        <ul>
+          {sampleTasks.map((task) => (
+            <li
+              key={task.title}
+              className={`flex items-center gap-3 border-b border-line px-5 py-3 last:border-0 ${
+                task.active ? 'bg-surface' : ''
+              }`}
+            >
+              <span
+                className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border ${
+                  task.done ? 'border-brand bg-brand text-white' : 'border-line bg-white'
+                }`}
+                aria-hidden="true"
+              >
+                {task.done && <Check size={10} strokeWidth={3} />}
+              </span>
+              <span className={`flex-1 truncate text-sm ${task.done ? 'text-muted line-through' : 'text-ink'}`}>
+                {task.title}
+                {task.done && <span className="sr-only"> (selesai)</span>}
+              </span>
+              <span className="hidden text-xs text-muted sm:block">{task.tag}</span>
+              <span className="hidden w-11 text-right text-xs text-muted sm:block">{task.date}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <figcaption className="mt-3 text-xs text-muted">
+        Contoh tampilan workspace. Data ilustrasi, bukan data pelanggan.
+      </figcaption>
+    </figure>
+  );
+}
 
 const LandingPage = () => {
   const { isSignedIn, isLoaded } = useUser();
-  const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
-    onScroll();
-    window.addEventListener('scroll', onScroll);
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+    if (!menuOpen) return;
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [menuOpen]);
 
   if (!isLoaded) return null;
   if (isSignedIn) return <Navigate to="/dashboard" replace />;
 
   return (
-    <div className="min-h-screen bg-zinc-50 text-zinc-900 antialiased">
-      {/* ───────────── NAVBAR ───────────── */}
-      <header
-        className={`fixed top-0 inset-x-0 z-50 bg-zinc-50 border-b ${
-          scrolled || menuOpen ? 'border-zinc-200' : 'border-transparent'
-        }`}
-      >
-        <div className="max-w-6xl mx-auto px-5 sm:px-6 h-16 flex items-center justify-between">
-          <Logo />
+    <div className="min-h-screen bg-white text-ink antialiased selection:bg-brand selection:text-white">
+      <header className="fixed inset-x-0 top-0 z-50 border-b border-line bg-white">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
+          <Link to="/" className={`inline-flex items-center gap-2.5 rounded-sm ${focusRing}`} aria-label="OnTask, beranda">
+            <Mark />
+            <span className="font-display text-[15px] font-bold tracking-tight text-ink">OnTask</span>
+          </Link>
 
-          <nav className="hidden md:flex items-center gap-8 text-sm text-zinc-600">
-            <a href="#fitur" className="hover:text-zinc-900">Fitur</a>
-            <a href="#cara" className="hover:text-zinc-900">Cara kerja</a>
-            <Link to="/sign-in" className="hover:text-zinc-900">Masuk</Link>
+          <nav aria-label="Navigasi utama" className="hidden items-center gap-8 md:flex">
+            <a href="#fitur" className={navLink}>Fitur</a>
+            <a href="#cara" className={navLink}>Cara kerja</a>
+            <Link to="/sign-in" className={navLink}>Masuk</Link>
           </nav>
 
-          <Link
-            to="/sign-up"
-            className="hidden md:inline-flex items-center h-9 px-4 text-sm font-semibold bg-blue-500 text-white rounded-full hover:bg-blue-600 transition-colors shadow-md shadow-blue-500/20"
-          >
-            Coba gratis
+          <Link to="/sign-up" className={`hidden rounded-md bg-brand px-3.5 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-dark motion-reduce:transition-none md:inline-flex ${focusRing}`}>
+            Buat workspace
           </Link>
 
           <button
-            onClick={() => setMenuOpen((v) => !v)}
-            className="md:hidden p-1.5 -mr-1.5 text-zinc-700"
-            aria-label="Menu"
+            type="button"
+            onClick={() => setMenuOpen((open) => !open)}
+            aria-expanded={menuOpen}
+            aria-controls="menu-seluler"
+            aria-label={menuOpen ? 'Tutup menu' : 'Buka menu'}
+            className={`rounded-md p-1.5 text-ink md:hidden ${focusRing}`}
           >
-            {menuOpen ? <X size={20} /> : <Menu size={20} />}
+            {menuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
           </button>
         </div>
 
         {menuOpen && (
-          <div className="md:hidden border-t border-zinc-200 bg-zinc-50">
-            <div className="px-5 py-4 flex flex-col gap-1">
-              <a href="#fitur" onClick={() => setMenuOpen(false)} className="py-2 text-sm text-zinc-600">Fitur</a>
-              <a href="#cara" onClick={() => setMenuOpen(false)} className="py-2 text-sm text-zinc-600">Cara kerja</a>
-              <Link to="/sign-in" className="py-2 text-sm text-zinc-600">Masuk</Link>
-              <Link
-                to="/sign-up"
-                className="mt-2 text-center py-2.5 bg-blue-500 text-white rounded-full text-sm font-semibold shadow-md shadow-blue-500/20"
-              >
-                Coba gratis
+          <nav id="menu-seluler" aria-label="Navigasi seluler" className="border-t border-line bg-white md:hidden">
+            <div className="mx-auto flex max-w-6xl flex-col px-6 py-3">
+              <a href="#fitur" onClick={() => setMenuOpen(false)} className={`py-2.5 text-sm text-muted ${focusRing}`}>Fitur</a>
+              <a href="#cara" onClick={() => setMenuOpen(false)} className={`py-2.5 text-sm text-muted ${focusRing}`}>Cara kerja</a>
+              <Link to="/sign-in" onClick={() => setMenuOpen(false)} className={`py-2.5 text-sm text-muted ${focusRing}`}>Masuk</Link>
+              <Link to="/sign-up" onClick={() => setMenuOpen(false)} className={`mt-2 inline-flex justify-center rounded-md bg-brand px-4 py-2.5 text-sm font-medium text-white ${focusRing}`}>
+                Buat workspace
               </Link>
             </div>
-          </div>
+          </nav>
         )}
       </header>
 
-      {/* ───────────── HERO ───────────── */}
-      <section className="pt-28 md:pt-36 pb-16 md:pb-24 px-5 sm:px-6">
-        <div className="max-w-6xl mx-auto grid lg:grid-cols-[1.05fr_1fr] gap-12 lg:gap-16 items-end">
-          <div>
-            <p className="eyebrow mb-6 flex items-center gap-2">
-              <span className="size-1.5 rounded-full bg-blue-500" />
-              Manajemen proyek untuk tim kecil
-            </p>
+      <main id="utama">
+        <section className="border-b border-line px-6 pb-16 pt-32 sm:pt-40 lg:pb-24">
+          <div className="mx-auto grid max-w-6xl items-center gap-14 lg:grid-cols-[1.15fr_0.85fr] lg:gap-16">
+            <div>
+              <p className="text-sm font-medium text-muted">Manajemen proyek untuk tim kecil</p>
+              <h1 className="mt-5 font-display text-[2.75rem] font-bold leading-[1.05] tracking-tight text-ink sm:text-5xl lg:text-[3.5rem]">
+                Proyek tim.<br />
+                <span className="text-muted">Tanpa spreadsheet.</span>
+              </h1>
+              <p className="mt-6 max-w-[52ch] text-base leading-relaxed text-muted sm:text-lg">
+                OnTask menyatukan papan kanban, penugasan, dan laporan progres dalam satu workspace.
+              </p>
+              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+                <Link to="/sign-up" className={primaryButton}>
+                  Buat workspace gratis
+                  <ArrowRight size={15} aria-hidden="true" />
+                </Link>
+                <a href="#fitur" className={quietLink}>Lihat fitur</a>
+              </div>
+            </div>
 
-            <h1 className="text-[52px] sm:text-7xl lg:text-[88px] font-semibold leading-[0.92] tracking-[-0.045em] mb-8">
-              Proyek tim,
-              <br />
-              tanpa <span className="relative whitespace-nowrap">
-                <span className="relative z-10">spreadsheet</span>
-                <span className="absolute left-0 right-0 bottom-[0.08em] h-[0.16em] brand-gradient -z-0" />
-              </span>.
-            </h1>
+            <TaskPreview />
+          </div>
 
-            <p className="text-lg text-zinc-600 leading-relaxed mb-10 max-w-md">
-              OnTask menyatukan papan kanban, penugasan, dan laporan progres dalam satu
-              workspace. Gratis untuk tim hingga 10 orang.
-            </p>
+          <div className="mx-auto mt-14 flex max-w-6xl flex-wrap gap-x-8 gap-y-2 border-t border-line pt-6 text-sm text-muted">
+            <span>Tanpa kartu kredit</span>
+            <span>Data milik Anda</span>
+            <span>Gratis untuk 10 anggota</span>
+          </div>
+        </section>
 
-            <div className="flex flex-wrap items-center gap-6">
-              <Link
-                to="/sign-up"
-                className="group inline-flex items-center gap-2 h-12 pl-6 pr-5 brand-gradient text-white rounded-full text-[15px] font-semibold shadow-lg shadow-blue-500/25 hover:brightness-105 transition"
-              >
-                Buat workspace
-                <ArrowRight size={16} className="group-hover:translate-x-0.5 transition-transform duration-150" />
-              </Link>
-              <Link to="/sign-in" className="text-sm text-zinc-600 underline underline-offset-4 decoration-zinc-300 hover:text-zinc-900 hover:decoration-zinc-900">
-                Sudah punya akun? Masuk
+        <section id="fitur" className="scroll-mt-20 px-6 py-16 sm:py-24">
+          <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
+            <div>
+              <h2 className="font-display text-3xl font-bold leading-tight tracking-tight text-ink sm:text-4xl">
+                Tiga hal inti.<br />
+                Tidak lebih.
+              </h2>
+              <p className="mt-5 max-w-[42ch] leading-relaxed text-muted">
+                Kami membangun OnTask untuk menyelesaikan masalah nyata, bukan menambah fitur yang tidak dipakai.
+              </p>
+            </div>
+
+            <ul className="divide-y divide-line border-t border-line">
+              {features.map((feature, index) => (
+                <li key={feature.title} className="grid gap-3 py-7 sm:grid-cols-[3rem_1fr] sm:gap-4">
+                  <span className="text-sm font-medium text-brand">{String(index + 1).padStart(2, '0')}</span>
+                  <div>
+                    <h3 className="font-display text-lg font-semibold text-ink">{feature.title}</h3>
+                    <p className="mt-2 max-w-prose leading-relaxed text-muted">{feature.desc}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section id="cara" className="scroll-mt-20 border-y border-line bg-surface px-6 py-14 sm:py-20">
+          <div className="mx-auto max-w-6xl">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              <h2 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+                Mulai sprint pertama Anda
+              </h2>
+              <p className="max-w-[42ch] leading-relaxed text-muted">
+                Buat workspace, undang tim, lalu pindahkan backlog ke papan.
+              </p>
+            </div>
+
+            <ol className="mt-12 grid gap-8 sm:grid-cols-3 sm:gap-10">
+              {steps.map((step) => (
+                <li key={step.n} className="border-t border-line pt-4">
+                  <span className="text-sm font-medium text-brand">{step.n}</span>
+                  <h3 className="mt-3 font-display text-base font-semibold text-ink">{step.title}</h3>
+                  <p className="mt-2 leading-relaxed text-muted">{step.desc}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        <section className="px-6 py-16 sm:py-24">
+          <div className="mx-auto grid max-w-6xl items-end gap-8 border-b border-line pb-16 sm:grid-cols-[1.2fr_0.8fr] sm:pb-20">
+            <div>
+              <h2 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+                Coba OnTask untuk tim Anda.
+              </h2>
+              <p className="mt-4 max-w-[48ch] leading-relaxed text-muted">
+                Gratis untuk 10 anggota. Tanpa kartu kredit.
+              </p>
+            </div>
+            <div className="sm:justify-self-end">
+              <Link to="/sign-up" className={primaryButton}>
+                Buat workspace gratis
+                <ArrowRight size={15} aria-hidden="true" />
               </Link>
             </div>
           </div>
+        </section>
+      </main>
 
-          <TaskPanel />
-        </div>
-
-        <div className="max-w-6xl mx-auto mt-16 pt-6 border-t border-zinc-200 flex flex-wrap gap-x-10 gap-y-2 eyebrow">
-          <span>Gratis untuk 10 anggota</span>
-          <span>Data milik Anda</span>
-          <span>Tanpa kartu kredit</span>
-        </div>
-      </section>
-
-      {/* ───────────── FEATURES (ruled list, not cards) ───────────── */}
-      <section id="fitur" className="py-20 md:py-28 px-5 sm:px-6 bg-zinc-900 text-zinc-100">
-        <div className="max-w-6xl mx-auto grid lg:grid-cols-[320px_1fr] gap-12 lg:gap-20">
-          <div>
-            <p className="eyebrow !text-zinc-500 mb-4">Fitur</p>
-            <h2 className="text-4xl md:text-5xl font-semibold leading-[1.02] tracking-[-0.035em]">
-              Tiga hal inti.
-              <br />
-              <span className="text-blue-400">Tidak lebih.</span>
-            </h2>
-            <p className="text-zinc-400 leading-relaxed mt-6 text-[15px]">
-              Kami membangun OnTask untuk masalah yang benar-benar dihadapi tim kecil,
-              bukan untuk menumpuk fitur yang tidak pernah dibuka.
-            </p>
-          </div>
-
-          <ol className="border-t border-zinc-700">
-            {FEATURES.map((f) => (
-              <li
-                key={f.n}
-                className="group grid grid-cols-[48px_1fr] sm:grid-cols-[64px_1fr_200px] gap-x-4 gap-y-2 py-8 border-b border-zinc-700"
-              >
-                <span className="num text-sm text-zinc-500 group-hover:text-blue-400 pt-1.5">{f.n}</span>
-                <div>
-                  <h3 className="text-2xl font-semibold mb-2">{f.title}</h3>
-                  <p className="text-zinc-400 leading-relaxed text-[15px] max-w-md">{f.desc}</p>
-                </div>
-                <span className="col-start-2 sm:col-start-auto font-mono text-[11px] text-zinc-500 sm:text-right pt-2">
-                  {f.detail}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      {/* ───────────── HOW IT WORKS ───────────── */}
-      <section id="cara" className="py-20 md:py-28 px-5 sm:px-6">
-        <div className="max-w-6xl mx-auto">
-          <p className="eyebrow mb-4">Cara kerja</p>
-          <h2 className="text-4xl md:text-5xl font-semibold leading-[1.02] tracking-[-0.035em] max-w-2xl mb-14">
-            Dari nol ke project pertama dalam dua menit.
-          </h2>
-
-          <ol className="grid md:grid-cols-3 border-t-2 border-zinc-900">
-            {STEPS.map((s, i) => (
-              <li key={s.n} className={`pt-6 pb-2 md:pr-8 ${i > 0 ? 'md:pl-8 md:border-l border-zinc-200' : ''} max-md:border-b max-md:pb-6 max-md:border-zinc-200`}>
-                <span className="font-display text-6xl font-semibold text-zinc-300 leading-none">{s.n}</span>
-                <h3 className="text-lg font-semibold mt-4 mb-1.5">{s.title}</h3>
-                <p className="text-sm text-zinc-600 leading-relaxed">{s.desc}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      {/* ───────────── CTA ───────────── */}
-      <section className="px-5 sm:px-6 pb-20 md:pb-28">
-        <div className="max-w-6xl mx-auto brand-gradient text-white rounded-2xl px-6 sm:px-12 py-14 md:py-16 flex flex-col md:flex-row md:items-end justify-between gap-8 shadow-xl shadow-blue-500/20">
-          <div>
-            <h2 className="text-4xl md:text-5xl font-semibold leading-[1.02] tracking-[-0.035em]">
-              Coba OnTask hari ini.
-            </h2>
-            <p className="text-white/80 mt-4 max-w-md">
-              Gratis untuk tim hingga 10 orang. Setup dua menit, tanpa kartu kredit.
-            </p>
-          </div>
-          <Link
-            to="/sign-up"
-            className="group self-start md:self-auto inline-flex items-center gap-2 h-12 pl-6 pr-5 bg-white text-zinc-900 rounded-full text-[15px] font-semibold hover:bg-zinc-900 hover:text-white transition-colors"
-          >
-            Mulai sekarang
-            <ArrowRight size={16} className="group-hover:translate-x-0.5 transition-transform duration-150" />
+      <footer className="px-6 py-10">
+        <div className="mx-auto flex max-w-6xl flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+          <Link to="/" className={`inline-flex items-center gap-2 rounded-sm ${focusRing}`} aria-label="OnTask, beranda">
+            <Mark className="h-5 w-5" />
+            <span className="font-display text-sm font-bold text-ink">OnTask</span>
           </Link>
-        </div>
-      </section>
-
-      {/* ───────────── FOOTER ───────────── */}
-      <footer className="border-t border-zinc-200 py-10 px-5 sm:px-6">
-        <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <Logo small />
-          <p className="font-mono text-xs text-zinc-500">© 2026 OnTask</p>
+          <nav aria-label="Tautan footer" className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
+            <a href="#fitur" className={navLink}>Fitur</a>
+            <a href="#cara" className={navLink}>Cara kerja</a>
+            <Link to="/sign-in" className={navLink}>Masuk</Link>
+            <Link to="/sign-up" className={navLink}>Daftar</Link>
+          </nav>
+          <p className="text-xs text-muted">© 2026 OnTask</p>
         </div>
       </footer>
     </div>
   );
 };
-
-// ─────────────────────────────────────────────
-//  SUB-COMPONENTS
-// ─────────────────────────────────────────────
-
-function Logo({ small }) {
-  return (
-    <Link to="/" className="flex items-center gap-2">
-      <span className={`${small ? 'size-5' : 'size-6'} rounded-full border-[3px] border-zinc-900 relative`}>
-        <span className="absolute -right-1 -top-1 size-2 rounded-full brand-gradient" />
-      </span>
-      <span className={`font-display ${small ? 'text-sm' : 'text-lg'} font-semibold tracking-tight`}>OnTask</span>
-    </Link>
-  );
-}
-
-function TaskPanel() {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.7, delay: 0.15, ease: EASE }}
-      className="bg-white border border-zinc-200 rounded-xl overflow-hidden shadow-2xl shadow-zinc-900/10"
-    >
-      <div className="flex items-center justify-between px-5 h-12 border-b border-zinc-200">
-        <span className="text-sm font-semibold">Redesign aplikasi kasir</span>
-        <span className="flex items-center gap-1.5 font-mono text-[11px] text-zinc-500">
-          <span className="size-1.5 rounded-full bg-emerald-500" />
-          aktif
-        </span>
-      </div>
-
-      <div className="px-5 py-4 border-b border-zinc-200 flex items-center gap-4">
-        <span className="eyebrow">Progres</span>
-        <div className="flex-1 h-1.5 bg-zinc-100">
-          <div className="h-full bg-blue-500" style={{ width: '60%' }} />
-        </div>
-        <span className="num text-xs font-semibold">3/5</span>
-      </div>
-
-      <div>
-        <TaskRow done title="Wawancara 4 kasir toko Cibubur" tag="riset" who="RA" date="7 Nov" />
-        <TaskRow done title="Alur pembayaran QRIS" tag="desain" who="DP" date="12 Nov" />
-        <TaskRow done title="Perbaiki struk yang terpotong" tag="bug" who="FN" date="15 Nov" />
-        <TaskRow active title="Mode offline saat sinyal hilang" tag="fitur" who="FN" date="26 Nov" />
-        <TaskRow late title="Uji coba di 2 cabang" tag="tugas" who="RA" date="20 Nov" />
-      </div>
-    </motion.div>
-  );
-}
-
-function TaskRow({ done, title, tag, who, date, active, late }) {
-  return (
-    <div
-      className={`flex items-center gap-3 px-5 py-3 border-b border-zinc-100 last:border-0 ${
-        active ? 'bg-blue-50' : ''
-      }`}
-    >
-      <span
-        className={`size-4 rounded-[3px] border flex items-center justify-center shrink-0 ${
-          done ? 'bg-zinc-900 border-zinc-900' : 'border-zinc-300'
-        }`}
-      >
-        {done && (
-          <svg width="9" height="9" viewBox="0 0 10 10" fill="none">
-            <path d="M2 5.2 4.1 7.3 8 2.8" stroke="white" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        )}
-      </span>
-      <span className={`text-sm flex-1 truncate ${done ? 'text-zinc-400 line-through decoration-zinc-300' : 'text-zinc-800'}`}>
-        {title}
-      </span>
-      <span className="font-mono text-[10px] text-zinc-400 hidden sm:block w-12">{tag}</span>
-      <span className="size-6 rounded-full bg-zinc-100 text-[10px] font-semibold text-zinc-600 flex items-center justify-center shrink-0">
-        {who}
-      </span>
-      <span className={`num text-[11px] w-12 text-right ${late ? 'text-red-600 font-semibold' : 'text-zinc-500'}`}>
-        {date}
-      </span>
-    </div>
-  );
-}
 
 export default LandingPage;
